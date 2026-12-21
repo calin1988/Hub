@@ -860,17 +860,21 @@ function showTeilen(msg){
       '<p class="fine">Lade danach Personen per E-Mail-Adresse ein. Sie sehen die Einladung, sobald sie sich mit genau dieser Adresse in StreamHub anmelden. Sag ihnen also Bescheid, wir verschicken keine E-Mail.</p></div>');
   }).catch(function(e){ show("teilen", head("Geteilte Listen") + '<div class="mbody"><p class="fine err">' + esc(tlErr(e)) + '</p></div>'); });
 }
+function tlThumb(it){ return it && /^\/[\w.-]+$/.test(it.poster_path || '') ? '<img class="cthumb" loading="lazy" src="' + IMG + 'w92' + it.poster_path + '" alt="">' : '<div class="cthumb"></div>'; }
 function tlFind(id){ return ((TL.data && TL.data.lists) || []).filter(function(l){ return l.id === id; })[0] || null; }
 function showTeilenListe(id, msg){
   var l = tlFind(id); if (!l){ showTeilen(); return; }
   TL.cur = l;
   var keys = Object.keys(l.items || {}).sort(function(a, b){ return String(l.items[a].title).localeCompare(String(l.items[b].title)); });
   var rows = keys.map(function(k){
-    return '<div class="item"><button class="go" type="button" data-act="tl-detail" data-k="' + esc(k) + '">' + esc(l.items[k].title) + '</button>' +
-      '<div class="acts"><button class="mini" type="button" data-act="tl-del" data-id="' + esc(l.id) + '" data-k="' + esc(k) + '">Entfernen</button></div></div>';
+    var it = l.items[k];
+    return '<div class="crow">' + tlThumb(it) + '<div><button class="go" type="button" data-act="tl-detail" data-k="' + esc(k) + '">' + esc(it.title) + '</button>' +
+      '<span class="meta">' + esc(String(it.release_date || "").slice(0, 4)) + '</span></div>' +
+      '<button class="mini" type="button" data-act="tl-del" data-id="' + esc(l.id) + '" data-k="' + esc(k) + '">Entfernen</button></div>';
   }).join("");
   var mine = Object.keys(S.saved).filter(function(k){ return !l.items[k]; }).map(function(k){
-    return '<div class="item"><span>' + esc(S.saved[k].title) + '</span><div class="acts"><button class="mini" type="button" data-act="tl-add" data-id="' + esc(l.id) + '" data-k="' + esc(k) + '">Hinzufügen</button></div></div>';
+    return '<div class="crow">' + tlThumb(S.saved[k]) + '<div><b>' + esc(S.saved[k].title) + '</b></div>' +
+      '<button class="mini" type="button" data-act="tl-add" data-id="' + esc(l.id) + '" data-k="' + esc(k) + '">Hinzufügen</button></div>';
   }).join("");
   var people = "";
   if (l.owner){
