@@ -90,7 +90,8 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 .dlg{position:fixed;inset:0;padding-top:calc(env(safe-area-inset-top,0px) + 10px);z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,10,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .panel{position:relative;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:var(--shadow)}
 .inner{overflow-y:auto;padding-bottom:max(18px,env(safe-area-inset-bottom))}
-.bk{position:absolute;top:12px;left:12px;z-index:2;height:38px;padding:0 14px;border:0;border-radius:19px;background:rgba(10,12,19,.7);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}
+.dnav{position:absolute;top:12px;left:12px;z-index:2;display:flex;gap:8px}
+.bk{height:38px;padding:0 14px;border:0;border-radius:19px;background:rgba(10,12,19,.7);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}
 .x{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:rgba(10,12,19,.7);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
 .hero{height:200px;background-color:var(--chip);background-size:cover;background-position:center top;position:relative}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,var(--surface))}
@@ -197,6 +198,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
       <button type="button" data-t="tv" aria-pressed="false">Serien</button>
     </div>
     <div class="acts2">
+      <button class="pill" id="homeBtn" type="button">Startseite</button>
       <button class="pill" id="svcBtn" type="button">Meine Dienste</button>
       <button class="pill" id="savedBtn" type="button" aria-pressed="false">Merkliste</button>
       <button class="pill plus" id="plusBtn" type="button">Plus</button>
@@ -219,7 +221,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 
 <div class="dlg" id="dlg" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
-    <button class="bk" id="dBack" type="button">← Zurück</button>
+    <div class="dnav"><button class="bk" id="dBack" type="button">← Zurück</button><button class="bk" id="dHome" type="button">Startseite</button></div>
     <button class="x" id="dClose" type="button" aria-label="Schließen">×</button>
     <div class="inner" id="dBody"></div>
   </div>
@@ -981,15 +983,17 @@ $("legalbar").addEventListener("click", function(e){
 });
 $("svcBtn").addEventListener("click", function(){ if (requirePlus("Meine Dienste")) showServices(); });
 $("plusBtn").addEventListener("click", function(){ showPlus(); });
-$("home").addEventListener("click", function(e){
-  e.preventDefault();
+$("home").addEventListener("click", function(e){ e.preventDefault(); goHome(); });
+$("homeBtn").addEventListener("click", goHome);
+$("dHome").addEventListener("click", goHome);
+function goHome(){
   if (S.modal) { S.stack = []; S.modal = null; S.dd = null; S.refresh = null; $("dlg").hidden = true; document.body.style.overflow = ""; }
   S.q = ""; S.type = ""; S.plats = {}; S.savedOnly = false; $("q").value = "";
   [].forEach.call($("typeSeg").children, function(x, n){ x.setAttribute("aria-pressed", n === 0 ? "true" : "false"); });
   $("savedBtn").setAttribute("aria-pressed", "false");
   window.scrollTo({ top:0, behavior:"smooth" });
   load(false);
-});
+}
 window.addEventListener("hashchange", function(){ if (location.hash.indexOf("#liste=") === 0) showCompare(location.hash.slice(7)); });
 
 updateButtons();
