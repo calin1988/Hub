@@ -228,6 +228,18 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 var API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/", SA_URL = "https://api.movieofthenight.com/v4";
 var DEFAULT_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI4YzYwZDY2M2ExNWRiNTdjYmJlOWJiZWE0NTNhMjYzNyIsIm5iZiI6MTc5Nzg0Mjg2Ny45ODIsInN1YiI6IjZiMjhlN2IzNzgzMGUwYmEzNGM5NGE4ZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.tgO4UXpruR4iH9egvkeeQwmNS2yFd4-KV2l5rcCeb4w";
 var DEFAULT_SA = "motn-key-v4-h8P5sEBhno40knsCuSqtNYzyhWJCY9ub";
+// Besucherzähler (GoatCounter, ohne Cookies). Hier deinen Code eintragen, z. B. "calin1988" für calin1988.goatcounter.com. Leer = Zähler aus.
+var GOATCOUNTER = "calin1988";
+(function(){
+  if (!GOATCOUNTER) return;
+  try {
+    var g = document.createElement("script");
+    g.async = true;
+    g.setAttribute("data-goatcounter", "https://" + GOATCOUNTER + ".goatcounter.com/count");
+    g.src = "https://gc.zgo.at/count.js";
+    document.head.appendChild(g);
+  } catch(e){}
+})();
 var FREE_LIMIT = 3;                        // Titel auf der kostenlosen Merkliste
 var PRICES = { monthly:"2,99 €", yearly:"24,99 €" };
 // Hier später die Bezahl-Links eintragen (z. B. Stripe Payment Links). Leer = Demo-Freischaltung.
@@ -776,6 +788,7 @@ function legalHTML(p){
   if (p === "datenschutz") return HINT +
     '<h4>1. Verantwortlicher</h4><p>' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + '</p>' +
     '<h4>2. Hosting und Server-Logfiles</h4><p>Diese Seite wird bei ' + L("hosting", "Name und Sitz des Hosting-Anbieters") + ' gehostet. Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Datei und Browser-Angaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb). Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung.</p>' +
+    (GOATCOUNTER ? '<h4>2a. Reichweitenmessung</h4><p>Wir zählen Besuche mit GoatCounter (GoatCounter, Niederlande/EU, Auftragsverarbeitung nach Art. 28 DSGVO über den Dienstanbieter). Es werden keine Cookies gesetzt und keine Profile gebildet. Erfasst werden die aufgerufene Seite, grobe Geräte- und Browserangaben, Herkunftsseite und Land. Die IP-Adresse wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Interesse an einer statistischen Auswertung der Nutzung).</p>' : '') +
     '<h4>3. Suche und Titeldaten (TMDB)</h4><p>Wenn du suchst oder Titel ansiehst, ruft dein Browser Daten von The Movie Database (TMDB) ab und lädt Plakate und Logos von deren Servern. Dabei wird deine IP-Adresse an TMDB übermittelt. Die Angaben zu Streamingdiensten stammen von JustWatch und werden über TMDB bereitgestellt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil du die Funktion nutzt. TMDB sitzt außerhalb der EU, daher kann eine Übermittlung in ein Drittland stattfinden. [Bitte Garantien prüfen und ergänzen.]</p>' +
     '<h4>4. Direkt-Links (Plus)</h4><p>Nur wenn du in der Detailansicht „Direkt-Links laden“ wählst, fragt dein Browser die Streaming Availability API von Movie of the Night ab. Dabei werden deine IP-Adresse und die Kennung des Titels übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>' +
     '<h4>5. Externe Links</h4><p>Trailer-, Dienst- und Suchlinks (z. B. YouTube, Netflix, Google) öffnen erst nach deinem Klick in einem neuen Tab. Ab dann gelten die Datenschutzbestimmungen des jeweiligen Anbieters. Wir binden keine Videos oder Skripte dieser Anbieter in die Seite ein. Schriftarten werden vom Gerät geladen, nicht von Google.</p>' +
