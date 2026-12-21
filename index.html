@@ -90,12 +90,13 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 .dlg{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,10,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .panel{position:relative;width:min(760px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:var(--shadow)}
 .inner{overflow-y:auto;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.bk{position:absolute;top:12px;left:12px;z-index:2;height:38px;padding:0 14px;border:0;border-radius:19px;background:rgba(10,12,19,.7);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}
 .x{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:rgba(10,12,19,.7);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
 .hero{height:200px;background-color:var(--chip);background-size:cover;background-position:center top;position:relative}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,var(--surface))}
 .dbody{padding:0 20px;margin-top:-56px;position:relative;z-index:1}
 .mbody{padding:20px}
-.mhead{padding:18px 56px 0 20px}
+.mhead{padding:60px 56px 0 20px}
 .mhead h2{margin:6px 0 0;font-size:1.4rem;font-weight:800;letter-spacing:-.02em}
 .back{border:0;background:transparent;color:var(--accent);cursor:pointer;font-weight:600;padding:0}
 .dhead{display:flex;gap:16px;align-items:flex-end}
@@ -218,6 +219,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 
 <div class="dlg" id="dlg" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <button class="bk" id="dBack" type="button">← Zurück</button>
     <button class="x" id="dClose" type="button" aria-label="Schließen">×</button>
     <div class="inner" id="dBody"></div>
   </div>
@@ -448,13 +450,21 @@ function toggleSave(key){
 }
 
 /* ===== Fenster ===== */
+S.stack = [];
 function show(name, html){
   var same = S.modal === name;
+  if (!same && S.modal) S.stack.push({ name:S.modal, html:$("dBody").innerHTML, dd:S.dd, refresh:S.refresh, top:$("dBody").scrollTop });
   S.modal = name; $("dBody").innerHTML = html;
   if (!same){ $("dlg").hidden = false; document.body.style.overflow = "hidden"; $("dBody").scrollTop = 0; $("dClose").focus(); }
 }
-function closeModal(){ S.modal = null; S.dd = null; S.refresh = null; $("dlg").hidden = true; document.body.style.overflow = ""; render(); }
-function head(title, back){ return '<div class="mhead">' + (back === false ? '' : '<button class="back" type="button" data-act="plus">← Plus</button>') + '<h2 id="dTitle">' + esc(title) + '</h2></div>'; }
+function goBack(){
+  var p = S.stack.pop();
+  if (!p){ closeModal(); return; }
+  S.modal = p.name; S.dd = p.dd; S.refresh = p.refresh;
+  $("dBody").innerHTML = p.html; $("dBody").scrollTop = p.top || 0;
+}
+function closeModal(){ S.stack = []; S.modal = null; S.dd = null; S.refresh = null; $("dlg").hidden = true; document.body.style.overflow = ""; render(); }
+function head(title, back){ return '<div class="mhead">' + '<h2 id="dTitle">' + esc(title) + '</h2></div>'; }
 var LOADING = '<div class="mbody"><p class="none">Lädt …</p></div>';
 function requirePlus(feature){
   if (S.plus) return true;
@@ -862,6 +872,7 @@ $("dClose").addEventListener("click", closeModal);
 document.addEventListener("keydown", function(e){ if (e.key === "Escape" && S.modal) closeModal(); });
 function rerender(){ if (S.refresh) { var top = $("dBody").scrollTop; S.refresh(); $("dBody").scrollTop = top; } }
 
+$("dBack").addEventListener("click", goBack);
 $("dlg").addEventListener("click", function(e){
   if (e.target === this){ closeModal(); return; }
   var el = e.target.closest("[data-act]"); if (!el) return;
@@ -972,7 +983,7 @@ $("svcBtn").addEventListener("click", function(){ if (requirePlus("Meine Dienste
 $("plusBtn").addEventListener("click", function(){ showPlus(); });
 $("home").addEventListener("click", function(e){
   e.preventDefault();
-  if (S.modal) { S.modal = null; S.dd = null; S.refresh = null; $("dlg").hidden = true; document.body.style.overflow = ""; }
+  if (S.modal) { S.stack = []; S.modal = null; S.dd = null; S.refresh = null; $("dlg").hidden = true; document.body.style.overflow = ""; }
   S.q = ""; S.type = ""; S.plats = {}; S.savedOnly = false; $("q").value = "";
   [].forEach.call($("typeSeg").children, function(x, n){ x.setAttribute("aria-pressed", n === 0 ? "true" : "false"); });
   $("savedBtn").setAttribute("aria-pressed", "false");
