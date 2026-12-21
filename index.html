@@ -151,6 +151,8 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 .cthumb{width:46px;height:69px;object-fit:cover;border-radius:8px;background:var(--chip);flex:none}
 .crow>div{flex:1;min-width:0}
 .field{width:100%;min-height:46px;padding:10px 12px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;margin:6px 0 8px;word-break:break-all}
+.inp{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);font:inherit;margin:6px 0}
+.inp:focus{outline:2px solid var(--accent);outline-offset:1px}
 .nitem{padding:10px 0;border-bottom:1px solid var(--line)}
 .nitem small{color:var(--muted);display:block}
 .nitem.new{border-left:3px solid var(--accent2);padding-left:10px}
@@ -201,6 +203,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
       <button class="pill" id="homeBtn" type="button">Startseite</button>
       <button class="pill" id="svcBtn" type="button">Meine Dienste</button>
       <button class="pill" id="savedBtn" type="button" aria-pressed="false">Merkliste</button>
+      <button class="pill" id="accBtn" type="button" hidden>Anmelden</button>
       <button class="pill plus" id="plusBtn" type="button">Plus</button>
     </div>
   </div>
@@ -234,6 +237,8 @@ var DEFAULT_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI4YzYwZDY2M2ExNWRiNTdjYmJlOW
 var DEFAULT_SA = "motn-key-v4-h8P5sEBhno40knsCuSqtNYzyhWJCY9ub";
 // Besucherzähler (GoatCounter, ohne Cookies). Hier deinen Code eintragen, z. B. "calin1988" für calin1988.goatcounter.com. Leer = Zähler aus.
 var GOATCOUNTER = "calin1988";
+// Konto und Abgleich (Supabase). Beide Werte sind öffentlich gedacht. NIE den secret/service_role-Schlüssel eintragen.
+var SB = { url:"https://ysttqosthdhrmriforop.supabase.co", key:"sb_publishable_-KMMpILsu9Z_MStjVV6OiQ_Ghyq9ANS" };
 var YT_ICO = "data:image/png;base64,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"; // YouTube-Symbol für die Trailer-Buttons
 (function(){
   if (!GOATCOUNTER) return;
@@ -258,9 +263,10 @@ var LEGAL = {
 var GROUPS = [["flatrate","Im Abo"],["free","Kostenlos"],["ads","Mit Werbung"],["rent","Leihen"],["buy","Kaufen"]];
 
 var $ = function(id){ return document.getElementById(id); };
+var SYNC_KEYS = { "streamhub-saved":1, "sh2-services":1, "sh2-watched":1, "sh2-notes":1, "sh2-snap":1, "sh2-onlymine":1 };
 var ls = {
   get: function(k, d){ try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
-  set: function(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  set: function(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (SYNC_KEYS[k] && typeof syncSoon === "function") syncSoon(); }
 };
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function region(){ return $("region").value; }
@@ -415,6 +421,7 @@ function updateButtons(){
   $("savedBtn").textContent = "Merkliste (" + n + (S.plus ? "" : "/" + FREE_LIMIT) + ")";
   var u = unread();
   $("plusBtn").textContent = S.plus ? "Plus ✓" + (u ? " · " + u : "") : "Plus";
+  $("accBtn").hidden = !(SB.url && SB.key); $("accBtn").textContent = (typeof AUTH !== "undefined" && AUTH) ? "Konto" : "Anmelden";
 }
 function render(){
   var items = S.items.filter(function(i){ return !S.type || i.type === S.type; });
@@ -662,6 +669,159 @@ function showTracker(){
   });
 }
 
+/* ===== Konto und Abgleich (Supabase) ===== */
+var AUTH = ls.get("sh2-auth", null), syncTimer = null, applying = false;
+function sbOn(){ return !!(SB.url && SB.key); }
+function sbBase(){ return SB.url.replace(/\/$/, ""); }
+function setAuth(j){
+  AUTH = { access:j.access_token, refresh:j.refresh_token, exp:Date.now() + (j.expires_in || 3600) * 1000,
+    uid:(j.user && j.user.id) || (AUTH && AUTH.uid), email:(j.user && j.user.email) || (AUTH && AUTH.email), last:(AUTH && AUTH.last) || 0 };
+  ls.set("sh2-auth", AUTH);
+}
+function sbToken(){
+  if (!AUTH) return Promise.reject(new Error("Nicht angemeldet"));
+  if (AUTH.exp - 60000 > Date.now()) return Promise.resolve(AUTH.access);
+  return fetch(sbBase() + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{ apikey:SB.key, "Content-Type":"application/json" }, body:JSON.stringify({ refresh_token:AUTH.refresh }) })
+    .then(function(r){ return r.json().then(function(j){ if (!r.ok){ var e = new Error("Sitzung abgelaufen"); e.status = r.status; throw e; } return j; }); })
+    .then(function(j){ setAuth(j); return AUTH.access; })
+    .catch(function(e){ if (e.status === 400 || e.status === 401){ AUTH = null; ls.set("sh2-auth", null); updateButtons(); } throw e; });
+}
+function sbReq(path, opt){
+  opt = opt || {};
+  var go = function(tok){
+    var h = { apikey:SB.key, "Content-Type":"application/json" };
+    if (tok) h.Authorization = "Bearer " + tok;
+    if (opt.prefer) h.Prefer = opt.prefer;
+    return fetch(sbBase() + path, { method:opt.method || "GET", headers:h, body:opt.body ? JSON.stringify(opt.body) : undefined }).then(function(r){
+      return r.text().then(function(t){
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
+        if (!r.ok){ var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ("Fehler " + r.status)); er.status = r.status; throw er; }
+        return j;
+      });
+    });
+  };
+  return opt.authed ? sbToken().then(go) : go(null);
+}
+function syncRow(){
+  return { user_id:AUTH.uid, saved:S.saved, services:S.services, watched:S.watched, notes:S.notes, snap:S.snap, only_mine:!!S.onlyMine, updated_at:new Date().toISOString() };
+}
+function syncSoon(){
+  if (!AUTH || applying) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(function(){ syncPush(); }, 1500);
+}
+function syncPush(){
+  if (!AUTH) return Promise.resolve();
+  var row = syncRow();
+  return sbReq("/rest/v1/user_data?on_conflict=user_id", { method:"POST", authed:true, prefer:"resolution=merge-duplicates,return=minimal", body:row }).then(function(){
+    AUTH.last = Date.parse(row.updated_at); ls.set("sh2-auth", AUTH); S.syncMsg = "Abgeglichen " + new Date().toLocaleTimeString("de-DE", { hour:"2-digit", minute:"2-digit" }) + " Uhr."; showSyncMsg();
+  }).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + e.message; showSyncMsg(); });
+}
+function showSyncMsg(){ var el = $("acSync"); if (el) el.textContent = S.syncMsg || ""; }
+function mergeWatched(a, b){
+  var o = {}; [a, b].forEach(function(src){ Object.keys(src || {}).forEach(function(id){ o[id] = o[id] || {}; Object.keys(src[id] || {}).forEach(function(k){ if (src[id][k]) o[id][k] = true; }); }); });
+  return o;
+}
+function mergeNotes(a, b){
+  var seen = {}, out = [];
+  (a || []).concat(b || []).forEach(function(n){ var k = n.t + "|" + n.text; if (!seen[k]){ seen[k] = 1; out.push(n); } });
+  return out.sort(function(x, y){ return (y.t || 0) - (x.t || 0); }).slice(0, 100);
+}
+function storeAll(){
+  ls.set("streamhub-saved", S.saved); ls.set("sh2-services", S.services); ls.set("sh2-watched", S.watched);
+  ls.set("sh2-notes", S.notes); ls.set("sh2-snap", S.snap); ls.set("sh2-onlymine", S.onlyMine);
+}
+function syncPull(first){
+  if (!AUTH) return Promise.resolve();
+  return sbReq("/rest/v1/user_data?user_id=eq." + encodeURIComponent(AUTH.uid) + "&select=*", { authed:true }).then(function(rows){
+    var r = rows && rows[0];
+    if (!r) return syncPush();
+    var remoteT = Date.parse(r.updated_at) || 0, merged = false;
+    applying = true;
+    try {
+      if (first || !AUTH.last){
+        S.saved = Object.assign({}, S.saved, r.saved || {}); S.services = Object.assign({}, S.services, r.services || {});
+        S.watched = mergeWatched(S.watched, r.watched); S.notes = mergeNotes(S.notes, r.notes);
+        S.snap = Object.assign({}, S.snap, r.snap || {}); S.onlyMine = S.onlyMine || !!r.only_mine; merged = true;
+      } else if (remoteT > AUTH.last){
+        S.saved = r.saved || {}; S.services = r.services || {}; S.watched = r.watched || {}; S.notes = r.notes || []; S.snap = r.snap || {}; S.onlyMine = !!r.only_mine;
+        AUTH.last = remoteT; ls.set("sh2-auth", AUTH);
+      } else { applying = false; return; }
+      storeAll();
+    } finally { applying = false; }
+    updateButtons(); render();
+    if (S.modal === "account") showAccount();
+    return merged ? syncPush() : null;
+  });
+}
+function accErr(e){
+  var m = String(e && e.message || e || "");
+  if (/rate|seconds|too many|limit/i.test(m)) return "Bitte warte einen Moment und versuche es dann noch einmal.";
+  if (/invalid|expired|token/i.test(m)) return "Der Code ist ungültig oder abgelaufen. Fordere einen neuen an.";
+  if (/network|failed to fetch|load failed/i.test(m)) return "Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.";
+  return m || "Das hat nicht geklappt.";
+}
+function showAccount(step, mail, msg){
+  step = step || (AUTH ? "in" : "mail"); S.refresh = null;
+  var m = msg ? '<p class="fine err">' + esc(msg) + '</p>' : '', body;
+  if (step === "in" && AUTH){
+    body = '<p class="good">Angemeldet als <b>' + esc(AUTH.email) + '</b></p><p class="fine" id="acSync">' + esc(S.syncMsg || "") + '</p>' + m +
+      '<div class="acts"><button class="mini" type="button" data-act="ac-sync">Jetzt abgleichen</button><button class="mini" type="button" data-act="ac-logout">Abmelden</button></div>' +
+      '<h4 class="dh">Deine Daten</h4><p class="fine">Im Konto liegen deine Merkliste, Meine Dienste, der Abhak-Stand beim Serien-Tracker und deine Benachrichtigungen. Änderungen werden automatisch abgeglichen.</p>' +
+      '<div class="acts"><button class="mini" type="button" data-act="ac-export">Meine Daten anzeigen</button></div><div id="acExp"></div>' +
+      '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig. Die Listen auf diesem Gerät bleiben erhalten.</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
+  } else if (step === "code"){
+    body = '<p>Wir haben einen Code an <b>' + esc(mail) + '</b> geschickt. Schau auch im Spam-Ordner nach.</p>' + m +
+      '<input class="inp" id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code aus der E-Mail" aria-label="Code">' +
+      '<input type="hidden" id="acMailH" value="' + esc(mail) + '">' +
+      '<div class="acts"><button class="btn" type="button" data-act="ac-verify">Anmelden</button><button class="mini" type="button" data-act="ac-back">Andere E-Mail</button></div>';
+  } else {
+    body = '<p>Mit einem Konto hast du deine Merkliste auf allen Geräten. Du bekommst einen Code per E-Mail, ein Passwort brauchst du nicht. Ohne Konto funktioniert die App weiter wie bisher.</p>' + m +
+      '<input class="inp" id="acMail" type="email" inputmode="email" autocomplete="email" placeholder="Deine E-Mail-Adresse" aria-label="E-Mail-Adresse" value="' + esc(mail || "") + '">' +
+      '<div class="acts"><button class="btn" type="button" data-act="ac-send">Code senden</button></div>' +
+      '<p class="fine">Mit dem Anmelden stimmst du der <a href="#" data-act="legal" data-p="datenschutz">Datenschutzerklärung</a> zu.</p>';
+  }
+  show("account", head(AUTH ? "Dein Konto" : "Anmelden") + '<div class="mbody">' + body + '</div>');
+}
+function accDo(act, el){
+  var $v = function(id){ return ($(id) || {}).value || ""; };
+  if (act === "ac-send"){
+    var mail = $v("acMail").trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return showAccount("mail", mail, "Bitte gib eine gültige E-Mail-Adresse ein.");
+    el.disabled = true; el.textContent = "Sende …";
+    sbReq("/auth/v1/otp", { method:"POST", body:{ email:mail, create_user:true } }).then(function(){ showAccount("code", mail); }).catch(function(e){ showAccount("mail", mail, accErr(e)); });
+  } else if (act === "ac-verify"){
+    var m2 = $v("acMailH"), code = $v("acCode").replace(/\s/g, "");
+    if (!code) return;
+    el.disabled = true; el.textContent = "Prüfe …";
+    var ver = function(type){ return sbReq("/auth/v1/verify", { method:"POST", body:{ type:type, email:m2, token:code } }); };
+    ver("email").catch(function(){ return ver("signup"); }).then(function(j){
+      AUTH = null; setAuth(j); AUTH.last = 0; ls.set("sh2-auth", AUTH); updateButtons();
+      S.syncMsg = "Abgleich läuft …"; showAccount("in");
+      return syncPull(true).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + e.message; showSyncMsg(); });
+    }).catch(function(e){ showAccount("code", m2, accErr(e)); });
+  } else if (act === "ac-back"){ showAccount("mail");
+  } else if (act === "ac-sync"){ S.syncMsg = "Abgleich läuft …"; showSyncMsg(); syncPull(false).then(function(){ return syncPush(); }).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + accErr(e); showSyncMsg(); });
+  } else if (act === "ac-logout"){
+    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); updateButtons(); showAccount("mail"); });
+  } else if (act === "ac-export"){
+    $("acExp").innerHTML = '<textarea class="inp" rows="8" readonly id="acTxt"></textarea>';
+    $("acTxt").value = JSON.stringify({ email:AUTH.email, merkliste:S.saved, dienste:S.services, abgehakt:S.watched, benachrichtigungen:S.notes }, null, 2);
+  } else if (act === "ac-del-ask"){
+    $("acDel").innerHTML = '<p class="fine err">Wirklich löschen? Das lässt sich nicht rückgängig machen.</p><div class="acts"><button class="mini" type="button" data-act="ac-del-do">Ja, endgültig löschen</button><button class="mini" type="button" data-act="ac-del-no">Abbrechen</button></div>';
+  } else if (act === "ac-del-no"){ showAccount("in");
+  } else if (act === "ac-del-do"){
+    el.disabled = true;
+    sbReq("/rest/v1/rpc/delete_my_account", { method:"POST", authed:true, body:{} }).then(function(){
+      AUTH = null; ls.set("sh2-auth", null); updateButtons(); showAccount("mail", "", "Dein Konto wurde gelöscht.");
+    }).catch(function(e){ showAccount("in", "", "Löschen fehlgeschlagen: " + accErr(e)); });
+  }
+}
+$("accBtn").addEventListener("click", function(){ showAccount(); });
+if (sbOn() && AUTH){ setTimeout(function(){ syncPull(false).catch(function(){}); }, 1200); }
+document.addEventListener("visibilitychange", function(){
+  if (document.visibilityState === "visible" && sbOn() && AUTH && Date.now() - (S.lastPull || 0) > 60000){ S.lastPull = Date.now(); syncPull(false).catch(function(){}); }
+});
+
 /* --- Gemeinsame Listen --- */
 function myCode(){ return Object.keys(S.saved).map(function(k){ return (S.saved[k].type === "tv" ? "t" : "m") + S.saved[k].id; }).join(","); }
 function parseList(str){
@@ -801,6 +961,7 @@ function legalHTML(p){
   if (p === "datenschutz") return HINT +
     '<h4>1. Verantwortlicher</h4><p>' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + '</p>' +
     '<h4>2. Hosting und Server-Logfiles</h4><p>Diese Seite wird bei ' + L("hosting", "Name und Sitz des Hosting-Anbieters") + ' gehostet. Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Datei und Browser-Angaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb). Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung.</p>' +
+    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamHub anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Eine Kopie deiner Daten siehst du dort unter Meine Daten anzeigen.</p>' : '') +
     (GOATCOUNTER ? '<h4>2a. Reichweitenmessung</h4><p>Wir zählen Besuche mit GoatCounter (GoatCounter, Niederlande/EU, Auftragsverarbeitung nach Art. 28 DSGVO über den Dienstanbieter). Es werden keine Cookies gesetzt und keine Profile gebildet. Erfasst werden die aufgerufene Seite, grobe Geräte- und Browserangaben, Herkunftsseite und Land. Die IP-Adresse wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Interesse an einer statistischen Auswertung der Nutzung).</p>' : '') +
     '<h4>3. Suche und Titeldaten (TMDB)</h4><p>Wenn du suchst oder Titel ansiehst, ruft dein Browser Daten von The Movie Database (TMDB) ab und lädt Plakate und Logos von deren Servern. Dabei wird deine IP-Adresse an TMDB übermittelt. Die Angaben zu Streamingdiensten stammen von JustWatch und werden über TMDB bereitgestellt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil du die Funktion nutzt. TMDB sitzt außerhalb der EU, daher kann eine Übermittlung in ein Drittland stattfinden. [Bitte Garantien prüfen und ergänzen.]</p>' +
     '<h4>4. Direkt-Links (Plus)</h4><p>Nur wenn du in der Detailansicht „Direkt-Links laden“ wählst, fragt dein Browser die Streaming Availability API von Movie of the Night ab. Dabei werden deine IP-Adresse und die Kennung des Titels übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>' +
@@ -901,6 +1062,7 @@ $("dlg").addEventListener("click", function(e){
     case "open-saver": if (requirePlus("Spar-Tipp")) showSaver(); break;
     case "open-notes": if (requirePlus("Benachrichtigungen")) showNotes(); break;
     case "open-tracker": if (requirePlus("Serien-Tracker")) showTracker(); break;
+    case "ac-send": case "ac-verify": case "ac-back": case "ac-sync": case "ac-logout": case "ac-export": case "ac-del-ask": case "ac-del-no": case "ac-del-do": accDo(act, el); break;
     case "open-share": if (requirePlus("Gemeinsame Listen")) showShare(); break;
     case "open-transfer": if (requirePlus("Übertragen")) showTransfer(); break;
     case "feature": requirePlus(el.dataset.f); break;
