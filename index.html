@@ -421,7 +421,7 @@ function updateButtons(){
   $("savedBtn").textContent = "Merkliste (" + n + (S.plus ? "" : "/" + FREE_LIMIT) + ")";
   var u = unread();
   $("plusBtn").textContent = S.plus ? "Plus ✓" + (u ? " · " + u : "") : "Plus";
-  $("accBtn").hidden = !(SB.url && SB.key); $("accBtn").textContent = (typeof AUTH !== "undefined" && AUTH) ? "Konto" : "Anmelden";
+  $("accBtn").hidden = !(SB.url && SB.key); $("accBtn").textContent = (typeof AUTH !== "undefined" && AUTH) ? "Konto" + (S.tlInv ? " (" + S.tlInv + ")" : "") : "Anmelden";
 }
 function render(){
   var items = S.items.filter(function(i){ return !S.type || i.type === S.type; });
@@ -766,9 +766,10 @@ function showAccount(step, mail, msg){
   if (step === "in" && AUTH){
     body = '<p class="good">Angemeldet als <b>' + esc(AUTH.email) + '</b></p><p class="fine" id="acSync">' + esc(S.syncMsg || "") + '</p>' + m +
       '<div class="acts"><button class="mini" type="button" data-act="ac-sync">Jetzt abgleichen</button><button class="mini" type="button" data-act="ac-logout">Abmelden</button></div>' +
+      '<h4 class="dh">Geteilte Listen</h4><p class="fine">Teile eine Liste per E-Mail-Adresse mit anderen und pflegt sie gemeinsam.</p><div class="acts"><button class="mini" type="button" data-act="tl-home">Geteilte Listen öffnen' + (S.tlInv ? ' (' + S.tlInv + ' Einladung' + (S.tlInv > 1 ? 'en' : '') + ')' : '') + '</button></div>' +
       '<h4 class="dh">Deine Daten</h4><p class="fine">Im Konto liegen deine Merkliste, Meine Dienste, der Abhak-Stand beim Serien-Tracker und deine Benachrichtigungen. Änderungen werden automatisch abgeglichen.</p>' +
       '<div class="acts"><button class="mini" type="button" data-act="ac-export">Meine Daten anzeigen</button></div><div id="acExp"></div>' +
-      '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig. Die Listen auf diesem Gerät bleiben erhalten.</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
+      '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig, auch die von dir angelegten geteilten Listen. Die Listen auf diesem Gerät bleiben erhalten.</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
   } else if (step === "code"){
     body = '<p>Wir haben einen Code an <b>' + esc(mail) + '</b> geschickt. Schau auch im Spam-Ordner nach.</p>' + m +
       '<input class="inp" id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code aus der E-Mail" aria-label="Code">' +
@@ -797,12 +798,12 @@ function accDo(act, el){
     ver("email").catch(function(){ return ver("signup"); }).then(function(j){
       AUTH = null; setAuth(j); AUTH.last = 0; ls.set("sh2-auth", AUTH); updateButtons();
       S.syncMsg = "Abgleich läuft …"; showAccount("in");
-      return syncPull(true).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + e.message; showSyncMsg(); });
+      return syncPull(true).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + e.message; showSyncMsg(); }).then(tlCheck);
     }).catch(function(e){ showAccount("code", m2, accErr(e)); });
   } else if (act === "ac-back"){ showAccount("mail");
   } else if (act === "ac-sync"){ S.syncMsg = "Abgleich läuft …"; showSyncMsg(); syncPull(false).then(function(){ return syncPush(); }).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + accErr(e); showSyncMsg(); });
   } else if (act === "ac-logout"){
-    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); updateButtons(); showAccount("mail"); });
+    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; TL.data = null; updateButtons(); showAccount("mail"); });
   } else if (act === "ac-export"){
     $("acExp").innerHTML = '<textarea class="inp" rows="8" readonly id="acTxt"></textarea>';
     $("acTxt").value = JSON.stringify({ email:AUTH.email, merkliste:S.saved, dienste:S.services, abgehakt:S.watched, benachrichtigungen:S.notes }, null, 2);
@@ -817,10 +818,107 @@ function accDo(act, el){
   }
 }
 $("accBtn").addEventListener("click", function(){ showAccount(); });
-if (sbOn() && AUTH){ setTimeout(function(){ syncPull(false).catch(function(){}); }, 1200); }
+if (sbOn() && AUTH){ setTimeout(function(){ syncPull(false).catch(function(){}).then(tlCheck); }, 1200); }
 document.addEventListener("visibilitychange", function(){
-  if (document.visibilityState === "visible" && sbOn() && AUTH && Date.now() - (S.lastPull || 0) > 60000){ S.lastPull = Date.now(); syncPull(false).catch(function(){}); }
+  if (document.visibilityState === "visible" && sbOn() && AUTH && Date.now() - (S.lastPull || 0) > 60000){ S.lastPull = Date.now(); syncPull(false).catch(function(){}).then(tlCheck); }
 });
+
+/* ===== Geteilte Listen (Konto) ===== */
+var TL = { data:null, cur:null };
+function tlRpc(fn, body){ return sbReq("/rest/v1/rpc/" + fn, { method:"POST", authed:true, body:body || {} }); }
+function tlErr(e){
+  var m = String(e && e.message || e);
+  if (/Could not find the function|schema cache/i.test(m)) return "Das Teilen ist noch nicht eingerichtet. Das Datenbank-Skript fehlt noch.";
+  if (/Höchstens|ungültig|Keine Berechtigung|Einladung nicht|Besitzer|Name/.test(m)) return m;
+  return accErr(e);
+}
+function tlCheck(){
+  if (!sbOn() || !AUTH) return Promise.resolve();
+  return tlRpc("share_my").then(function(d){ TL.data = d; S.tlInv = (d.invites || []).length; updateButtons(); }).catch(function(){});
+}
+function tlLoad(){ return tlRpc("share_my").then(function(d){ TL.data = d; S.tlInv = (d.invites || []).length; updateButtons(); return d; }); }
+function showTeilen(msg){
+  if (!AUTH){ showAccount("mail"); return; }
+  if (S.modal !== "teilen") show("teilen", head("Geteilte Listen") + LOADING);
+  tlLoad().then(function(d){
+    var inv = (d.invites || []).map(function(i){
+      return '<div class="item"><b>' + esc(i.name) + '</b><span class="meta">Einladung von ' + esc(i.from) + '</span><div class="acts">' +
+        '<button class="mini" type="button" data-act="tl-accept" data-id="' + esc(i.id) + '">Annehmen</button>' +
+        '<button class="mini" type="button" data-act="tl-decline" data-id="' + esc(i.id) + '">Ablehnen</button></div></div>';
+    }).join("");
+    var lists = (d.lists || []).map(function(l){
+      var n = Object.keys(l.items || {}).length;
+      return '<div class="item"><button class="go" type="button" data-act="tl-open" data-id="' + esc(l.id) + '">' + esc(l.name) + '</button>' +
+        '<span class="meta">' + n + ' Titel · ' + l.members + (l.members === 1 ? ' Person' : ' Personen') + (l.owner ? ' · von dir' : '') + '</span></div>';
+    }).join("");
+    show("teilen", head("Geteilte Listen") + '<div class="mbody">' +
+      (msg ? '<p class="fine err">' + esc(msg) + '</p>' : '') +
+      (inv ? '<h4 class="dh">Einladungen</h4>' + inv : '') +
+      '<h4 class="dh">Deine geteilten Listen</h4>' + (lists || '<p class="none">Noch keine geteilte Liste.</p>') +
+      '<h4 class="dh">Neue Liste</h4><input class="inp" id="tlName" type="text" maxlength="60" placeholder="Name, z. B. Filmabend" aria-label="Name der Liste">' +
+      '<div class="acts"><button class="btn" type="button" data-act="tl-create">Liste anlegen</button></div>' +
+      '<p class="fine">Lade danach Personen per E-Mail-Adresse ein. Sie sehen die Einladung, sobald sie sich mit genau dieser Adresse in StreamHub anmelden. Sag ihnen also Bescheid, wir verschicken keine E-Mail.</p></div>');
+  }).catch(function(e){ show("teilen", head("Geteilte Listen") + '<div class="mbody"><p class="fine err">' + esc(tlErr(e)) + '</p></div>'); });
+}
+function tlFind(id){ return ((TL.data && TL.data.lists) || []).filter(function(l){ return l.id === id; })[0] || null; }
+function showTeilenListe(id, msg){
+  var l = tlFind(id); if (!l){ showTeilen(); return; }
+  TL.cur = l;
+  var keys = Object.keys(l.items || {}).sort(function(a, b){ return String(l.items[a].title).localeCompare(String(l.items[b].title)); });
+  var rows = keys.map(function(k){
+    return '<div class="item"><button class="go" type="button" data-act="tl-detail" data-k="' + esc(k) + '">' + esc(l.items[k].title) + '</button>' +
+      '<div class="acts"><button class="mini" type="button" data-act="tl-del" data-id="' + esc(l.id) + '" data-k="' + esc(k) + '">Entfernen</button></div></div>';
+  }).join("");
+  var mine = Object.keys(S.saved).filter(function(k){ return !l.items[k]; }).map(function(k){
+    return '<div class="item"><span>' + esc(S.saved[k].title) + '</span><div class="acts"><button class="mini" type="button" data-act="tl-add" data-id="' + esc(l.id) + '" data-k="' + esc(k) + '">Hinzufügen</button></div></div>';
+  }).join("");
+  var people = "";
+  if (l.owner){
+    people = '<h4 class="dh">Personen</h4>' + ((l.invited || []).map(function(m){
+      return '<div class="item"><span>' + esc(m.email) + '</span><span class="meta">' + (m.status === "accepted" ? 'dabei' : 'wartet auf Annahme') + '</span>' +
+        '<div class="acts"><button class="mini" type="button" data-act="tl-rm" data-id="' + esc(l.id) + '" data-email="' + esc(m.email) + '">Entfernen</button></div></div>';
+    }).join("") || '<p class="none">Noch niemand eingeladen.</p>') +
+      '<input class="inp" id="tlMail" type="email" inputmode="email" placeholder="E-Mail-Adresse der Person" aria-label="E-Mail-Adresse der Person">' +
+      '<div class="acts"><button class="btn" type="button" data-act="tl-invite" data-id="' + esc(l.id) + '">Einladen</button></div>';
+  }
+  var leave = l.owner
+    ? '<div id="tlLeave"><button class="mini" type="button" data-act="tl-leave-ask" data-id="' + esc(l.id) + '">Liste löschen …</button></div>'
+    : '<div id="tlLeave"><button class="mini" type="button" data-act="tl-leave-ask" data-id="' + esc(l.id) + '">Liste verlassen …</button></div>';
+  show("teilen-list", head(l.name) + '<div class="mbody">' + (msg ? '<p class="fine err">' + esc(msg) + '</p>' : '') +
+    '<h4 class="dh">Titel (' + keys.length + ')</h4>' + (rows || '<p class="none">Noch leer. Füge unten Titel aus deiner Merkliste hinzu.</p>') +
+    '<h4 class="dh">Aus meiner Merkliste hinzufügen</h4>' + (mine || '<p class="none">Alle deine gemerkten Titel sind schon drin oder deine Merkliste ist leer.</p>') +
+    people + '<h4 class="dh">' + (l.owner ? 'Liste löschen' : 'Liste verlassen') + '</h4>' + leave + '</div>');
+}
+function tlDo(act, el){
+  var id = el.dataset.id, k = el.dataset.k, v = function(x){ return (($(x) || {}).value || "").trim(); };
+  var again = function(listId, msg){ return tlLoad().then(function(){ if (listId) showTeilenListe(listId, msg); else showTeilen(msg); }); };
+  var fail = function(listId){ return function(e){ if (listId && tlFind(listId)) showTeilenListe(listId, tlErr(e)); else showTeilen(tlErr(e)); }; };
+  if (act === "tl-home"){ showTeilen();
+  } else if (act === "tl-open"){ showTeilenListe(id);
+  } else if (act === "tl-create"){
+    var nm = v("tlName"); if (!nm) return showTeilen("Bitte gib einen Namen ein.");
+    el.disabled = true;
+    tlRpc("share_create", { p_name:nm }).then(function(newId){ return again(newId); }).catch(fail(null));
+  } else if (act === "tl-accept"){ tlRpc("share_accept", { p_list:id }).then(function(){ return again(id); }).catch(fail(null));
+  } else if (act === "tl-decline"){ tlRpc("share_decline", { p_list:id }).then(function(){ return again(null); }).catch(fail(null));
+  } else if (act === "tl-invite"){
+    var mail = v("tlMail").toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return showTeilenListe(id, "Bitte gib eine gültige E-Mail-Adresse ein.");
+    el.disabled = true;
+    tlRpc("share_invite", { p_list:id, p_email:mail }).then(function(){ return again(id, "Eingeladen. Sag der Person Bescheid, sie muss sich mit " + mail + " anmelden."); }).catch(fail(id));
+  } else if (act === "tl-rm"){ tlRpc("share_remove", { p_list:id, p_email:el.dataset.email }).then(function(){ return again(id); }).catch(fail(id));
+  } else if (act === "tl-add"){
+    var it = S.saved[k]; if (!it) return;
+    tlRpc("share_add", { p_list:id, p_key:k, p_item:{ id:it.id, type:it.type, title:it.title, release_date:it.release_date || "", overview:String(it.overview || "").slice(0, 600), poster_path:it.poster_path || null } }).then(function(){ return again(id); }).catch(fail(id));
+  } else if (act === "tl-del"){ tlRpc("share_del", { p_list:id, p_key:k }).then(function(){ return again(id); }).catch(fail(id));
+  } else if (act === "tl-detail"){
+    var si = TL.cur && TL.cur.items[k]; if (!si) return;
+    enrich({ id:si.id, media_type:si.type, title:si.title, release_date:si.release_date, overview:si.overview, poster_path:si.poster_path }, si.type).then(function(){ openDetail(k); });
+  } else if (act === "tl-leave-ask"){
+    $("tlLeave").innerHTML = '<p class="fine err">' + ((TL.cur && TL.cur.owner) ? 'Die Liste wird für alle Personen gelöscht.' : 'Du siehst die Liste danach nicht mehr.') + ' Sicher?</p><div class="acts"><button class="mini" type="button" data-act="tl-leave-do" data-id="' + esc(id) + '">Ja</button><button class="mini" type="button" data-act="tl-leave-no" data-id="' + esc(id) + '">Abbrechen</button></div>';
+  } else if (act === "tl-leave-no"){ showTeilenListe(id);
+  } else if (act === "tl-leave-do"){ tlRpc("share_leave", { p_list:id }).then(function(){ S.stack = []; return again(null); }).catch(fail(id)); }
+}
 
 /* --- Gemeinsame Listen --- */
 function myCode(){ return Object.keys(S.saved).map(function(k){ return (S.saved[k].type === "tv" ? "t" : "m") + S.saved[k].id; }).join(","); }
@@ -961,7 +1059,7 @@ function legalHTML(p){
   if (p === "datenschutz") return HINT +
     '<h4>1. Verantwortlicher</h4><p>' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + '</p>' +
     '<h4>2. Hosting und Server-Logfiles</h4><p>Diese Seite wird bei ' + L("hosting", "Name und Sitz des Hosting-Anbieters") + ' gehostet. Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Datei und Browser-Angaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb). Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung.</p>' +
-    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamHub anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Eine Kopie deiner Daten siehst du dort unter Meine Daten anzeigen.</p>' : '') +
+    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamHub anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Wenn du eine Liste teilst, speichern wir zusätzlich die E-Mail-Adressen der eingeladenen Personen, bis du die Einladung zurückziehst oder die Liste löschst. Alle Mitglieder sehen die Titel der geteilten Liste, nur der Besitzer sieht die eingeladenen Adressen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Eine Kopie deiner Daten siehst du dort unter Meine Daten anzeigen.</p>' : '') +
     (GOATCOUNTER ? '<h4>2a. Reichweitenmessung</h4><p>Wir zählen Besuche mit GoatCounter (GoatCounter, Niederlande/EU, Auftragsverarbeitung nach Art. 28 DSGVO über den Dienstanbieter). Es werden keine Cookies gesetzt und keine Profile gebildet. Erfasst werden die aufgerufene Seite, grobe Geräte- und Browserangaben, Herkunftsseite und Land. Die IP-Adresse wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Interesse an einer statistischen Auswertung der Nutzung).</p>' : '') +
     '<h4>3. Suche und Titeldaten (TMDB)</h4><p>Wenn du suchst oder Titel ansiehst, ruft dein Browser Daten von The Movie Database (TMDB) ab und lädt Plakate und Logos von deren Servern. Dabei wird deine IP-Adresse an TMDB übermittelt. Die Angaben zu Streamingdiensten stammen von JustWatch und werden über TMDB bereitgestellt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil du die Funktion nutzt. TMDB sitzt außerhalb der EU, daher kann eine Übermittlung in ein Drittland stattfinden. [Bitte Garantien prüfen und ergänzen.]</p>' +
     '<h4>4. Direkt-Links (Plus)</h4><p>Nur wenn du in der Detailansicht „Direkt-Links laden“ wählst, fragt dein Browser die Streaming Availability API von Movie of the Night ab. Dabei werden deine IP-Adresse und die Kennung des Titels übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>' +
@@ -1062,6 +1160,7 @@ $("dlg").addEventListener("click", function(e){
     case "open-saver": if (requirePlus("Spar-Tipp")) showSaver(); break;
     case "open-notes": if (requirePlus("Benachrichtigungen")) showNotes(); break;
     case "open-tracker": if (requirePlus("Serien-Tracker")) showTracker(); break;
+    case "tl-home": case "tl-open": case "tl-create": case "tl-accept": case "tl-decline": case "tl-invite": case "tl-rm": case "tl-add": case "tl-del": case "tl-detail": case "tl-leave-ask": case "tl-leave-no": case "tl-leave-do": tlDo(act, el); break;
     case "ac-send": case "ac-verify": case "ac-back": case "ac-sync": case "ac-logout": case "ac-export": case "ac-del-ask": case "ac-del-no": case "ac-del-do": accDo(act, el); break;
     case "open-share": if (requirePlus("Gemeinsame Listen")) showShare(); break;
     case "open-transfer": if (requirePlus("Übertragen")) showTransfer(); break;
