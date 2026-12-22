@@ -253,7 +253,7 @@ var YT_ICO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAAAwCAYAAACooNxl
 var FREE_LIMIT = 3;                        // Titel auf der kostenlosen Merkliste
 var PRICES = { monthly:"2,99 €", yearly:"24,99 €" };
 // Hier später die Bezahl-Links eintragen (z. B. Stripe Payment Links). Leer = Demo-Freischaltung.
-var PAY = { monthly:"", yearly:"", portal:"" };   // portal = Link zum Kundenportal (z. B. Stripe) zum Kündigen
+var PAY = { monthly:"https://buy.stripe.com/test_dRmaEQ1lJbGY6P11yvbAs01", yearly:"https://buy.stripe.com/test_eVq00c7K7fXea1dfplbAs00", portal:"https://billing.stripe.com/p/login/test_eVq00c7K7fXea1dfplbAs00" };   // portal = Link zum Kundenportal (z. B. Stripe) zum Kündigen
 // Angaben für Impressum und Rechtstexte. Bitte ausfüllen, leere Felder erscheinen als [ ... eintragen].
 var LEGAL = {
   name:"", street:"", city:"", email:"", phone:"", ustid:"", hosting:"", authority:"",
@@ -503,7 +503,8 @@ function showPlus(reason){
       '<label class="plan"><input type="radio" name="plan" value="monthly"><b>' + PRICES.monthly + '</b><span>Monatlich kündbar</span></label></div>' +
       ((PAY.monthly || PAY.yearly) ?
         '<label class="chk small"><input type="checkbox" id="agree"><span>Ich habe die <a href="#" data-act="legal" data-p="agb">AGB</a>, die <a href="#" data-act="legal" data-p="datenschutz">Datenschutzerklärung</a> und die <a href="#" data-act="legal" data-p="widerruf">Widerrufsbelehrung</a> gelesen. Ich möchte, dass Plus sofort beginnt, und weiß, dass mein Widerrufsrecht erlischt, sobald der Vertrag vollständig erfüllt ist.</span></label><p class="fine err" id="buyMsg"></p>' : '') +
-      '<button class="btn" type="button" data-act="buy">' + (PAY.monthly || PAY.yearly ? 'Jetzt zahlungspflichtig bestellen' : 'Plus testen (Demo)') + '</button>' +
+      (payOn() && !AUTH ? '<p class="fine">Melde dich zuerst an, damit dein Plus zu deinem Konto gehört und auf all deinen Geräten gilt.</p><button class="btn" type="button" data-act="ac-open">Anmelden</button>' :
+      '<button class="btn" type="button" data-act="buy">' + (PAY.monthly || PAY.yearly ? 'Jetzt zahlungspflichtig bestellen' : 'Plus testen (Demo)') + '</button>') +
       '<p class="fine">' + esc(LEGAL.vat) + '</p>' +
       ((PAY.monthly || PAY.yearly) ? '' : '<p class="fine">Die Bezahlung ist noch nicht angeschlossen. Plus wird hier nur zum Ausprobieren freigeschaltet.</p>') + '</div>';
   } else {
@@ -671,7 +672,34 @@ function showTracker(){
 
 /* ===== Konto und Abgleich (Supabase) ===== */
 var AUTH = ls.get("sh2-auth", null), syncTimer = null, applying = false;
+if ((PAY.monthly || PAY.yearly) && SB.url && SB.key && !AUTH){ S.plus = false; ls.set("sh2-plus", false); }
 function sbOn(){ return !!(SB.url && SB.key); }
+function payOn(){ return !!((PAY.monthly || PAY.yearly) && sbOn()); }
+function applyPlus(v){
+  if (!payOn()) return;
+  v = v === true;
+  var changed = S.plus !== v;
+  S.plus = v; ls.set("sh2-plus", v);
+  if (v){ try { localStorage.removeItem("sh2-wait"); } catch(e){} }
+  updateButtons();
+  if (changed){ render(); if (S.modal === "plus") showPlus(); }
+}
+function plusCheck(){
+  if (!sbOn() || !AUTH) return Promise.resolve();
+  return sbReq("/rest/v1/rpc/my_plus", { method:"POST", authed:true, body:{} }).then(function(j){ applyPlus(j && j.plus); }).catch(function(){}).then(function(){ return S.plus ? tlCheck() : null; });
+}
+var plusPolling = false;
+function plusPoll(){
+  var w = Number(ls.get("sh2-wait", 0)) || 0;
+  if (plusPolling || !payOn() || !AUTH || S.plus || Date.now() - w > 600000) return;
+  plusPolling = true; var n = 0;
+  (function tick(){
+    plusCheck().then(function(){
+      n++; if (S.plus || n >= 25){ plusPolling = false; return; }
+      setTimeout(tick, 4000);
+    });
+  })();
+}
 function sbBase(){ return SB.url.replace(/\/$/, ""); }
 function setAuth(j){
   AUTH = { access:j.access_token, refresh:j.refresh_token, exp:Date.now() + (j.expires_in || 3600) * 1000,
@@ -769,7 +797,7 @@ function showAccount(step, mail, msg){
       '<h4 class="dh">Geteilte Listen</h4>' + (S.tlPlus
         ? '<p class="fine">Teile eine Liste per E-Mail-Adresse mit anderen und pflegt sie gemeinsam.</p><div class="acts"><button class="mini" type="button" data-act="tl-home">Geteilte Listen öffnen' + (S.tlInv ? ' (' + S.tlInv + ' Einladung' + (S.tlInv > 1 ? 'en' : '') + ')' : '') + '</button></div>'
         : '<p class="fine">Für die Nutzung der gemeinsamen Liste ist Plus notwendig.</p>') +
-      '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig, auch die von dir angelegten geteilten Listen. Die Listen auf diesem Gerät bleiben erhalten.</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
+      '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig, auch die von dir angelegten geteilten Listen. Die Listen auf diesem Gerät bleiben erhalten.' + (S.plus && payOn() ? ' Ein laufendes Plus-Abo wird dadurch nicht gekündigt. Kündige es vorher unter „Verträge hier kündigen“.' : '') + '</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
   } else if (step === "code"){
     body = '<p>Wir haben einen Code an <b>' + esc(mail) + '</b> geschickt. Schau auch im Spam-Ordner nach.</p>' + m +
       '<input class="inp" id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code aus der E-Mail" aria-label="Code">' +
@@ -798,17 +826,17 @@ function accDo(act, el){
     ver("email").catch(function(){ return ver("signup"); }).then(function(j){
       AUTH = null; setAuth(j); AUTH.last = 0; ls.set("sh2-auth", AUTH); updateButtons();
       S.syncMsg = "Abgleich läuft …"; showAccount("in");
-      return syncPull(true).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + e.message; showSyncMsg(); }).then(tlCheck);
+      return syncPull(true).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + e.message; showSyncMsg(); }).then(plusCheck);
     }).catch(function(e){ showAccount("code", m2, accErr(e)); });
   } else if (act === "ac-back"){ showAccount("mail");
   } else if (act === "ac-sync"){ S.syncMsg = "Abgleich läuft …"; showSyncMsg(); syncPull(false).then(function(){ return syncPush(); }).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + accErr(e); showSyncMsg(); });
   } else if (act === "ac-logout"){
-    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; S.tlPlus = false; TL.data = null; updateButtons(); showAccount("mail"); });
+    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; S.tlPlus = false; TL.data = null; if (payOn()){ S.plus = false; ls.set("sh2-plus", false); render(); } updateButtons(); showAccount("mail"); });
   } else if (act === "ac-export"){
     $("acExp").innerHTML = '<textarea class="inp" rows="8" readonly id="acTxt"></textarea>';
     $("acTxt").value = JSON.stringify({ email:AUTH.email, merkliste:S.saved, dienste:S.services, abgehakt:S.watched, benachrichtigungen:S.notes }, null, 2);
   } else if (act === "ac-del-ask"){
-    $("acDel").innerHTML = '<p class="fine err">Wirklich löschen? Das lässt sich nicht rückgängig machen.</p><div class="acts"><button class="mini" type="button" data-act="ac-del-do">Ja, endgültig löschen</button><button class="mini" type="button" data-act="ac-del-no">Abbrechen</button></div>';
+    $("acDel").innerHTML = '<p class="fine err">Wirklich löschen? Das lässt sich nicht rückgängig machen.' + (S.plus && payOn() ? ' Dein Plus-Abo läuft weiter, bis du es kündigst.' : '') + '</p><div class="acts"><button class="mini" type="button" data-act="ac-del-do">Ja, endgültig löschen</button><button class="mini" type="button" data-act="ac-del-no">Abbrechen</button></div>';
   } else if (act === "ac-del-no"){ showAccount("in");
   } else if (act === "ac-del-do"){
     el.disabled = true;
@@ -818,9 +846,10 @@ function accDo(act, el){
   }
 }
 $("accBtn").addEventListener("click", function(){ showAccount(); });
-if (sbOn() && AUTH){ setTimeout(function(){ syncPull(false).catch(function(){}).then(tlCheck); }, 1200); }
+if (sbOn() && AUTH){ setTimeout(function(){ syncPull(false).catch(function(){}).then(plusCheck).then(plusPoll); }, 1200); }
 document.addEventListener("visibilitychange", function(){
-  if (document.visibilityState === "visible" && sbOn() && AUTH && Date.now() - (S.lastPull || 0) > 60000){ S.lastPull = Date.now(); syncPull(false).catch(function(){}).then(tlCheck); }
+  if (document.visibilityState === "visible") plusPoll();
+  if (document.visibilityState === "visible" && sbOn() && AUTH && Date.now() - (S.lastPull || 0) > 60000){ S.lastPull = Date.now(); syncPull(false).catch(function(){}).then(plusCheck); }
 });
 
 /* ===== Geteilte Listen (Konto) ===== */
@@ -1068,7 +1097,7 @@ function legalHTML(p){
   if (p === "datenschutz") return HINT +
     '<h4>1. Verantwortlicher</h4><p>' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + '</p>' +
     '<h4>2. Hosting und Server-Logfiles</h4><p>Diese Seite wird bei ' + L("hosting", "Name und Sitz des Hosting-Anbieters") + ' gehostet. Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Datei und Browser-Angaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb). Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung.</p>' +
-    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamHub anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Wenn du eine Liste teilst, speichern wir zusätzlich die E-Mail-Adressen der eingeladenen Personen, bis du die Einladung zurückziehst oder die Liste löschst. Alle Mitglieder sehen die Titel der geteilten Liste, nur der Besitzer sieht die eingeladenen Adressen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Auskunft über deine gespeicherten Daten bekommst du auf Anfrage über die Kontaktadresse im Impressum.</p>' : '') +
+    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamHub anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Wenn du eine Liste teilst, speichern wir zusätzlich die E-Mail-Adressen der eingeladenen Personen, bis du die Einladung zurückziehst oder die Liste löschst. Alle Mitglieder sehen die Titel der geteilten Liste, nur der Besitzer sieht die eingeladenen Adressen. ' + (payOn() ? 'Für die Bezahlung von Plus nutzen wir Stripe (Eintragen: Stripe Payments Europe, Ltd., Dublin, Irland) mit Kartenzahlung, SEPA-Lastschrift oder PayPal. Deine Zahlungsdaten gibst du direkt bei Stripe ein, wir sehen sie nicht. Wir speichern nur eine Kundennummer und Abonummer von Stripe sowie das Ende des bezahlten Zeitraums, damit dein Konto Plus bekommt. ' : '') + 'Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Auskunft über deine gespeicherten Daten bekommst du auf Anfrage über die Kontaktadresse im Impressum.</p>' : '') +
     (GOATCOUNTER ? '<h4>2a. Reichweitenmessung</h4><p>Wir zählen Besuche mit GoatCounter (GoatCounter, Niederlande/EU, Auftragsverarbeitung nach Art. 28 DSGVO über den Dienstanbieter). Es werden keine Cookies gesetzt und keine Profile gebildet. Erfasst werden die aufgerufene Seite, grobe Geräte- und Browserangaben, Herkunftsseite und Land. Die IP-Adresse wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Interesse an einer statistischen Auswertung der Nutzung).</p>' : '') +
     '<h4>3. Suche und Titeldaten (TMDB)</h4><p>Wenn du suchst oder Titel ansiehst, ruft dein Browser Daten von The Movie Database (TMDB) ab und lädt Plakate und Logos von deren Servern. Dabei wird deine IP-Adresse an TMDB übermittelt. Die Angaben zu Streamingdiensten stammen von JustWatch und werden über TMDB bereitgestellt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil du die Funktion nutzt. TMDB sitzt außerhalb der EU, daher kann eine Übermittlung in ein Drittland stattfinden. [Bitte Garantien prüfen und ergänzen.]</p>' +
     '<h4>4. Direkt-Links (Plus)</h4><p>Nur wenn du in der Detailansicht „Direkt-Links laden“ wählst, fragt dein Browser die Streaming Availability API von Movie of the Night ab. Dabei werden deine IP-Adresse und die Kennung des Titels übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>' +
@@ -1111,7 +1140,7 @@ function showLegal(p){
   S.refresh = null;
   show("legal:" + p, head(LEGAL_TITLES[p], false) + '<div class="mbody legal">' + legalHTML(p) + '</div>');
 }
-function showCancel(done){
+function showCancel(done, msg){
   S.refresh = null;
   var body;
   if (done){
@@ -1120,7 +1149,7 @@ function showCancel(done){
   } else if (!S.plus && !PAY.portal){
     body = '<p class="none">Du hast aktuell kein aktives Plus.</p>';
   } else {
-    body = '<p class="none">Hier kannst du deinen Plus-Vertrag kündigen. Dafür brauchst du kein Login.</p><button class="btn" type="button" data-act="cancel-now">Jetzt kündigen</button>';
+    body = '<p class="none">Hier kannst du deinen Plus-Vertrag kündigen. Dafür brauchst du kein Login.</p><button class="btn" type="button" data-act="cancel-now">Jetzt kündigen</button>' + (PAY.portal ? '<p class="fine">Du wirst zu unserem Zahlungsdienstleister weitergeleitet. Melde dich dort mit der E-Mail-Adresse an, mit der du bezahlt hast.</p>' : '') + (msg ? '<p class="fine err">' + esc(msg) + '</p>' : '');
   }
   show("cancel", head("Verträge hier kündigen", false) + '<div class="mbody">' + body + '</div>');
 }
@@ -1151,18 +1180,27 @@ $("dlg").addEventListener("click", function(e){
   var act = el.dataset.act, k = el.dataset.k, id = el.dataset.id;
   switch (act){
     case "plus": showPlus(); break;
+    case "ac-open": showAccount(); break;
     case "buy":
       var plan = (document.querySelector('input[name="plan"]:checked') || {}).value || "yearly";
       if (PAY.monthly || PAY.yearly){
         var ag = $("agree");
         if (ag && !ag.checked){ $("buyMsg").textContent = "Bitte bestätige die Bedingungen, um fortzufahren."; break; }
-        var u = PAY[plan] || PAY.yearly || PAY.monthly; window.open(u, "_blank", "noopener");
+        var u = PAY[plan] || PAY.yearly || PAY.monthly;
+        if (payOn()){
+          if (!AUTH){ showAccount("mail", "", "Bitte melde dich an, bevor du Plus kaufst."); break; }
+          u += (u.indexOf("?") < 0 ? "?" : "&") + "client_reference_id=" + encodeURIComponent(AUTH.uid) + "&prefilled_email=" + encodeURIComponent(AUTH.email || "");
+          ls.set("sh2-wait", Date.now());
+          $("buyMsg").textContent = "Die Bezahlseite öffnet sich. Danach kommst du zu StreamHub zurück, dein Plus wird innerhalb weniger Sekunden freigeschaltet.";
+        }
+        window.open(u, "_blank", "noopener"); plusPoll();
       } else activatePlus();
       break;
     case "legal": showLegal(el.dataset.p); break;
     case "cancel-view": showCancel(false); break;
     case "cancel-now":
       if (PAY.portal){ window.open(PAY.portal, "_blank", "noopener"); }
+      else if (payOn()){ showCancel(false, "Der Kündigungslink ist noch nicht hinterlegt. Schreib uns bitte über die Kontaktadresse im Impressum."); }
       else { S.plus = false; ls.set("sh2-plus", false); updateButtons(); showCancel(true); }
       break;
     case "open-svc": if (requirePlus("Meine Dienste")) showServices(); break;
