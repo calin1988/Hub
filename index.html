@@ -31,6 +31,18 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 h1{margin:0;font-weight:800;font-size:clamp(2.2rem,8vw,3.4rem);letter-spacing:-.04em;line-height:1}
 a.home{color:inherit;text-decoration:none;cursor:pointer}
+a.home{position:relative;display:inline-block}
+.xm{display:none}
+body.xmas .xm{display:block}
+.hat{position:absolute;right:-.14em;top:-.46em;width:.74em;height:auto;transform:rotate(9deg);transform-origin:50% 90%;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.snow{position:absolute;left:0;right:0;top:-6px;height:130px;overflow:hidden;pointer-events:none}
+.snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 6px rgba(255,255,255,.7)}
+@media (prefers-reduced-motion:no-preference){
+  .snow i{animation:xfall linear infinite}
+  @keyframes xfall{0%{transform:translate(0,-10px)}50%{transform:translate(10px,60px)}100%{transform:translate(-6px,130px);opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){ .snow i{top:calc(var(--y,40) * 1px)} }
+body.xmas h1 a.home{text-shadow:0 0 18px rgba(255,255,255,.12)}
 h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .tag{margin:8px 0 22px;color:var(--muted);font-size:1.02rem}
 
@@ -184,7 +196,8 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 </head>
 <body>
 <div class="wrap">
-  <h1><a href="./" id="home" class="home" aria-label="StreamWatch Startseite">Stream<span>Watch</span></a></h1>
+  <div class="snow xm" aria-hidden="true"><i style="left:42%;width:3px;height:3px;animation-duration:8.3s;animation-delay:-3.2s;--y:14"></i><i style="left:10%;width:4px;height:4px;animation-duration:7.8s;animation-delay:-0.8s;--y:82"></i><i style="left:8%;width:5px;height:5px;animation-duration:8.1s;animation-delay:-1.7s;--y:19"></i><i style="left:56%;width:3px;height:3px;animation-duration:6.2s;animation-delay:-1.9s;--y:78"></i><i style="left:55%;width:4px;height:4px;animation-duration:4.7s;animation-delay:-4.5s;--y:36"></i><i style="left:81%;width:6px;height:6px;animation-duration:7.0s;animation-delay:-7.6s;--y:81"></i><i style="left:75%;width:3px;height:3px;animation-duration:6.1s;animation-delay:-7.8s;--y:13"></i><i style="left:72%;width:5px;height:5px;animation-duration:7.9s;animation-delay:-2.3s;--y:26"></i><i style="left:70%;width:4px;height:4px;animation-duration:5.0s;animation-delay:-2.5s;--y:95"></i><i style="left:24%;width:3px;height:3px;animation-duration:4.9s;animation-delay:-4.6s;--y:32"></i><i style="left:48%;width:5px;height:5px;animation-duration:4.9s;animation-delay:-5.7s;--y:80"></i><i style="left:8%;width:4px;height:4px;animation-duration:7.0s;animation-delay:-4.0s;--y:76"></i><i style="left:55%;width:6px;height:6px;animation-duration:7.6s;animation-delay:-3.7s;--y:66"></i><i style="left:47%;width:3px;height:3px;animation-duration:5.7s;animation-delay:-6.4s;--y:97"></i><i style="left:32%;width:4px;height:4px;animation-duration:4.8s;animation-delay:-2.4s;--y:71"></i><i style="left:44%;width:5px;height:5px;animation-duration:7.4s;animation-delay:-2.3s;--y:17"></i></div>
+  <h1><a href="./" id="home" class="home" aria-label="StreamWatch Startseite">Stream<span>Watch</span><svg class="hat xm" viewBox="0 0 100 92" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a4d"/><stop offset="1" stop-color="#c4161c"/></linearGradient></defs><path d="M8 72 Q18 18 64 14 Q86 14 90 42 L94 72 Z" fill="url(#hg)"/><path d="M26 44 Q40 22 62 22" stroke="#fff" stroke-opacity=".28" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="0" y="66" width="100" height="24" rx="12" fill="#fff"/><circle cx="90" cy="46" r="12" fill="#fff"/></svg></a></h1>
   <p class="tag">Titel eingeben und sehen, wo er gerade läuft.</p>
 
   <div class="bar">
@@ -232,6 +245,9 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 </div>
 
 <script>
+(function(){ try { var d = new Date(), m = d.getMonth(), t = d.getDate();
+  if (m === 11 || (m === 0 && t <= 6) || /[?&]xmas/.test(location.search)) document.body.classList.add("xmas"); } catch(e){} })();
+
 /* ===== Einstellungen ===== */
 var API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/", SA_URL = "https://api.movieofthenight.com/v4";
 var DEFAULT_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI4YzYwZDY2M2ExNWRiNTdjYmJlOWJiZWE0NTNhMjYzNyIsIm5iZiI6MTc5Nzg0Mjg2Ny45ODIsInN1YiI6IjZiMjhlN2IzNzgzMGUwYmEzNGM5NGE4ZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.tgO4UXpruR4iH9egvkeeQwmNS2yFd4-KV2l5rcCeb4w";
