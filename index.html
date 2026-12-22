@@ -151,6 +151,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 .cthumb{width:46px;height:69px;object-fit:cover;border-radius:8px;background:var(--chip);flex:none}
 .crow>div{flex:1;min-width:0}
 .field{width:100%;min-height:46px;padding:10px 12px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;margin:6px 0 8px;word-break:break-all}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translate(-50%,-70px);z-index:40;background:var(--surface2);color:var(--fg);padding:8px 16px;border-radius:999px;font-size:.85rem;font-weight:600;box-shadow:var(--shadow);pointer-events:none;opacity:0;white-space:nowrap}
 .inp{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);font:inherit;margin:6px 0}
 .inp:focus{outline:2px solid var(--accent);outline-offset:1px}
 .nitem{padding:10px 0;border-bottom:1px solid var(--line)}
@@ -1079,6 +1080,41 @@ function openDetail(key){
     S.dd = d; var top = $("dBody").scrollTop; S.refresh(); $("dBody").scrollTop = top;
   }).catch(function(){});
 }
+
+/* ===== Herunterziehen zum Aktualisieren ===== */
+function doRefresh(){ location.reload(); }
+(function(){
+  var ptr = document.createElement("div"); ptr.id = "ptr"; ptr.setAttribute("aria-hidden", "true"); document.body.appendChild(ptr);
+  var startY = null, pull = 0, busy = false, LIMIT = 80;
+  function atTop(){ return (window.pageYOffset || document.documentElement.scrollTop || 0) <= 0; }
+  function show(d, txt){
+    ptr.textContent = txt;
+    ptr.style.opacity = d > 8 ? "1" : "0";
+    ptr.style.transform = "translate(-50%," + (Math.min(d, 120) * 0.6 - 70) + "px)";
+  }
+  function reset(){ ptr.style.transition = "transform .2s, opacity .2s"; show(0, ""); setTimeout(function(){ ptr.style.transition = ""; }, 220); }
+  document.addEventListener("touchstart", function(e){
+    startY = null; pull = 0;
+    if (busy || e.touches.length !== 1 || !$("dlg").hidden || !atTop()) return;
+    var t = e.target; if (t && t.closest && t.closest("input,textarea,select")) return;
+    startY = e.touches[0].clientY;
+  }, { passive:true });
+  document.addEventListener("touchmove", function(e){
+    if (startY === null || busy) return;
+    var d = e.touches[0].clientY - startY;
+    if (d <= 0 || !atTop()){ if (pull){ pull = 0; reset(); } return; }
+    pull = d;
+    show(d, d >= LIMIT ? "Loslassen zum Aktualisieren" : "Zum Aktualisieren ziehen");
+  }, { passive:true });
+  function end(){
+    if (startY === null) return;
+    var d = pull; startY = null; pull = 0;
+    if (d >= LIMIT && !busy){ busy = true; ptr.style.transform = "translate(-50%,8px)"; ptr.style.opacity = "1"; ptr.textContent = "Aktualisiere …"; setTimeout(doRefresh, 150); }
+    else reset();
+  }
+  document.addEventListener("touchend", end, { passive:true });
+  document.addEventListener("touchcancel", function(){ startY = null; pull = 0; reset(); }, { passive:true });
+})();
 
 /* ===== Rechtliches ===== */
 function L(key, ph){ return esc(LEGAL[key] || "[" + ph + " eintragen]"); }
