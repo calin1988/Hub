@@ -270,6 +270,8 @@ var YT_ICO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAAAwCAYAAACooNxl
 var FREE_LIMIT = 3;                        // Titel auf der kostenlosen Merkliste
 var PRICES = { monthly:"2,99 €", yearly:"24,99 €" };
 // Hier später die Bezahl-Links eintragen (z. B. Stripe Payment Links). Leer = Demo-Freischaltung.
+/* Bestellung freischalten: true setzen, sobald Plus verkauft werden darf */
+var BUY_OPEN = false;
 var PAY = { monthly:"https://buy.stripe.com/test_dRmaEQ1lJbGY6P11yvbAs01", yearly:"https://buy.stripe.com/test_eVq00c7K7fXea1dfplbAs00", portal:"https://billing.stripe.com/p/login/test_eVq00c7K7fXea1dfplbAs00" };   // portal = Link zum Kundenportal (z. B. Stripe) zum Kündigen
 // Angaben für Impressum und Rechtstexte. Bitte ausfüllen, leere Felder erscheinen als [ ... eintragen].
 var LEGAL = {
@@ -524,6 +526,13 @@ function showPlus(reason){
       '<button class="btn" type="button" data-act="buy">' + (PAY.monthly || PAY.yearly ? 'Jetzt zahlungspflichtig bestellen' : 'Plus testen (Demo)') + '</button>') +
       '<p class="fine">' + esc(LEGAL.vat) + '</p>' +
       ((PAY.monthly || PAY.yearly) ? '' : '<p class="fine">Die Bezahlung ist noch nicht angeschlossen. Plus wird hier nur zum Ausprobieren freigeschaltet.</p>') + '</div>';
+    if (!BUY_OPEN){
+      up = '<div class="upsell"><h3>Plus kommt bald</h3><p class="reason">Die Bestellung ist noch nicht freigeschaltet. Die Vorteile siehst du schon unten.</p>' +
+        '<div class="plans"><label class="plan"><b>' + PRICES.yearly + '</b><span>Jährlich, etwa 30 % günstiger</span></label>' +
+        '<label class="plan"><b>' + PRICES.monthly + '</b><span>Monatlich kündbar</span></label></div>' +
+        '<button class="btn" type="button" disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed">Bald möglich</button>' +
+        '<p class="fine">Preise vorläufig. Plus kannst du ab dem Start hier bestellen.</p></div>';
+    }
   } else {
     up = '<p class="good">Du hast Plus.</p>';
   }
@@ -1234,6 +1243,7 @@ $("dlg").addEventListener("click", function(e){
     case "plus": showPlus(); break;
     case "ac-open": showAccount(); break;
     case "buy":
+      if (!BUY_OPEN) break;
       var plan = (document.querySelector('input[name="plan"]:checked') || {}).value || "yearly";
       if (PAY.monthly || PAY.yearly){
         var ag = $("agree");
