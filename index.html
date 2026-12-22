@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="StreamHub">
+<meta name="apple-mobile-web-app-title" content="StreamWatch">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>StreamHub</title>
+<title>StreamWatch</title>
 <style>
 :root{
   --bg:#0a0c13;--surface:#141825;--surface2:#1b2030;--fg:#eef0f7;--muted:#9aa2b8;--line:#242a3b;
@@ -184,7 +184,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 </head>
 <body>
 <div class="wrap">
-  <h1><a href="./" id="home" class="home" aria-label="StreamHub Startseite">Stream<span>Hub</span></a></h1>
+  <h1><a href="./" id="home" class="home" aria-label="StreamWatch Startseite">Stream<span>Watch</span></a></h1>
   <p class="tag">Titel eingeben und sehen, wo er gerade läuft.</p>
 
   <div class="bar">
@@ -511,7 +511,7 @@ function showPlus(reason){
   } else {
     up = '<p class="good">Du hast Plus.</p>';
   }
-  show("plus", head("StreamHub Plus", false) + '<div class="mbody">' + up +
+  show("plus", head("StreamWatch Plus", false) + '<div class="mbody">' + up +
     '<div class="tiles">' + tiles.map(function(t){ return '<button class="tile" type="button" data-act="open-' + t[0] + '"><b>' + t[1] + '</b><span>' + t[2] + '</span>' + (S.plus ? '' : '<i>PLUS</i>') + '</button>'; }).join("") + '</div>' +
     '<p class="fine">Mit Plus außerdem: unbegrenzte Merkliste (kostenlos sind ' + FREE_LIMIT + ' Titel) und Direkt-Links zu den Titelseiten der Dienste.</p>' +
     (S.plus ? '<p class="fine"><button class="mini" type="button" data-act="cancel-view">Verträge hier kündigen</button></p>' : '') + '</div>');
@@ -605,7 +605,7 @@ function showSaver(){
 function addNote(text){
   S.notes.unshift({ t:Date.now(), text:text, read:false });
   S.notes = S.notes.slice(0, 100); ls.set("sh2-notes", S.notes);
-  try { if (window.Notification && Notification.permission === "granted") new Notification("StreamHub", { body:text }); } catch(e){}
+  try { if (window.Notification && Notification.permission === "granted") new Notification("StreamWatch", { body:text }); } catch(e){}
 }
 function checkChanges(){
   if (!S.plus) return Promise.resolve();
@@ -634,7 +634,7 @@ function showNotes(){
     return '<div class="nitem' + (n.read ? '' : ' new') + '">' + esc(n.text) + '<small>' + new Date(n.t).toLocaleDateString("de-DE") + '</small></div>';
   }).join("") || '<p class="none">Noch nichts Neues. Die App prüft beim Öffnen, ob sich bei deinen gemerkten Titeln etwas getan hat.</p>';
   show("notes", head("Benachrichtigungen") + '<div class="mbody">' + list +
-    '<p class="fine">Geprüft wird jedes Mal, wenn du StreamHub öffnest. Nachrichten im Hintergrund, auch bei geschlossener App, brauchen einen Server.</p>' +
+    '<p class="fine">Geprüft wird jedes Mal, wenn du StreamWatch öffnest. Nachrichten im Hintergrund, auch bei geschlossener App, brauchen einen Server.</p>' +
     '<div class="acts">' + (canAsk ? '<button class="mini" type="button" data-act="notif-perm">Browser-Hinweise erlauben</button>' : '') +
     (S.notes.length ? '<button class="mini" type="button" data-act="notes-clear">Liste leeren</button>' : '') + '</div></div>');
   var changed = false; S.notes.forEach(function(n){ if (!n.read){ n.read = true; changed = true; } });
@@ -891,7 +891,7 @@ function showTeilen(msg){
       '<h4 class="dh">Deine geteilten Listen</h4>' + (lists || '<p class="none">Noch keine geteilte Liste.</p>') +
       '<h4 class="dh">Neue Liste</h4><input class="inp" id="tlName" type="text" maxlength="60" placeholder="Name, z. B. Filmabend" aria-label="Name der Liste">' +
       '<div class="acts"><button class="btn" type="button" data-act="tl-create">Liste anlegen</button></div>' +
-      '<p class="fine">Lade danach Personen per E-Mail-Adresse ein. Sie sehen die Einladung, sobald sie sich mit genau dieser Adresse in StreamHub anmelden. Sag ihnen also Bescheid, wir verschicken keine E-Mail.</p></div>');
+      '<p class="fine">Lade danach Personen per E-Mail-Adresse ein. Sie sehen die Einladung, sobald sie sich mit genau dieser Adresse in StreamWatch anmelden. Sag ihnen also Bescheid, wir verschicken keine E-Mail.</p></div>');
   }).catch(function(e){ show("teilen", head("Geteilte Listen") + '<div class="mbody"><p class="fine err">' + esc(tlErr(e)) + '</p></div>'); });
 }
 function tlThumb(it){ return it && /^\/[\w.-]+$/.test(it.poster_path || '') ? '<img class="cthumb" loading="lazy" src="' + IMG + 'w92' + it.poster_path + '" alt="">' : '<div class="cthumb"></div>'; }
@@ -1133,20 +1133,20 @@ function legalHTML(p){
   if (p === "datenschutz") return HINT +
     '<h4>1. Verantwortlicher</h4><p>' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + '</p>' +
     '<h4>2. Hosting und Server-Logfiles</h4><p>Diese Seite wird bei ' + L("hosting", "Name und Sitz des Hosting-Anbieters") + ' gehostet. Beim Aufruf verarbeitet der Anbieter technisch notwendige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Datei und Browser-Angaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb). Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung.</p>' +
-    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamHub anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Wenn du eine Liste teilst, speichern wir zusätzlich die E-Mail-Adressen der eingeladenen Personen, bis du die Einladung zurückziehst oder die Liste löschst. Alle Mitglieder sehen die Titel der geteilten Liste, nur der Besitzer sieht die eingeladenen Adressen. ' + (payOn() ? 'Für die Bezahlung von Plus nutzen wir Stripe (Eintragen: Stripe Payments Europe, Ltd., Dublin, Irland) mit Kartenzahlung, SEPA-Lastschrift oder PayPal. Deine Zahlungsdaten gibst du direkt bei Stripe ein, wir sehen sie nicht. Wir speichern nur eine Kundennummer und Abonummer von Stripe sowie das Ende des bezahlten Zeitraums, damit dein Konto Plus bekommt. ' : '') + 'Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Auskunft über deine gespeicherten Daten bekommst du auf Anfrage über die Kontaktadresse im Impressum.</p>' : '') +
+    (sbOn() ? '<h4>2b. Konto und Abgleich</h4><p>Wenn du dich anmeldest, speichern wir deine E-Mail-Adresse und die Daten, die du in StreamWatch anlegst: Merkliste, Meine Dienste, Abhak-Stand beim Serien-Tracker und Benachrichtigungen. Dadurch hast du sie auf allen Geräten. Das Konto ist freiwillig, ohne Konto bleiben alle Daten nur auf deinem Gerät. Für Datenbank und Anmeldung nutzen wir Supabase (Eintragen: Name, Sitz und Serverstandort, z. B. Frankfurt) mit Auftragsverarbeitungsvertrag. Die Login-Codes verschickt ein E-Mail-Dienstleister (Eintragen: Name und Sitz). Wenn du eine Liste teilst, speichern wir zusätzlich die E-Mail-Adressen der eingeladenen Personen, bis du die Einladung zurückziehst oder die Liste löschst. Alle Mitglieder sehen die Titel der geteilten Liste, nur der Besitzer sieht die eingeladenen Adressen. ' + (payOn() ? 'Für die Bezahlung von Plus nutzen wir Stripe (Eintragen: Stripe Payments Europe, Ltd., Dublin, Irland) mit Kartenzahlung, SEPA-Lastschrift oder PayPal. Deine Zahlungsdaten gibst du direkt bei Stripe ein, wir sehen sie nicht. Wir speichern nur eine Kundennummer und Abonummer von Stripe sowie das Ende des bezahlten Zeitraums, damit dein Konto Plus bekommt. ' : '') + 'Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Kontos). Wir speichern die Daten, bis du dein Konto löschst. Das geht jederzeit in der App unter Konto, dann Konto löschen; dabei werden alle Daten im Konto entfernt. Auskunft über deine gespeicherten Daten bekommst du auf Anfrage über die Kontaktadresse im Impressum.</p>' : '') +
     (GOATCOUNTER ? '<h4>2a. Reichweitenmessung</h4><p>Wir zählen Besuche mit GoatCounter (GoatCounter, Niederlande/EU, Auftragsverarbeitung nach Art. 28 DSGVO über den Dienstanbieter). Es werden keine Cookies gesetzt und keine Profile gebildet. Erfasst werden die aufgerufene Seite, grobe Geräte- und Browserangaben, Herkunftsseite und Land. Die IP-Adresse wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Interesse an einer statistischen Auswertung der Nutzung).</p>' : '') +
     '<h4>3. Suche und Titeldaten (TMDB)</h4><p>Wenn du suchst oder Titel ansiehst, ruft dein Browser Daten von The Movie Database (TMDB) ab und lädt Plakate und Logos von deren Servern. Dabei wird deine IP-Adresse an TMDB übermittelt. Die Angaben zu Streamingdiensten stammen von JustWatch und werden über TMDB bereitgestellt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil du die Funktion nutzt. TMDB sitzt außerhalb der EU, daher kann eine Übermittlung in ein Drittland stattfinden. [Bitte Garantien prüfen und ergänzen.]</p>' +
     '<h4>4. Direkt-Links (Plus)</h4><p>Nur wenn du in der Detailansicht „Direkt-Links laden“ wählst, fragt dein Browser die Streaming Availability API von Movie of the Night ab. Dabei werden deine IP-Adresse und die Kennung des Titels übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>' +
     '<h4>5. Externe Links</h4><p>Trailer-, Dienst- und Suchlinks (z. B. YouTube, Netflix, Google) öffnen erst nach deinem Klick in einem neuen Tab. Ab dann gelten die Datenschutzbestimmungen des jeweiligen Anbieters. Wir binden keine Videos oder Skripte dieser Anbieter in die Seite ein. Schriftarten werden vom Gerät geladen, nicht von Google.</p>' +
-    '<h4>6. Lokale Speicherung im Browser</h4><p>StreamHub speichert deine Einstellungen und Eingaben (Merkliste, gewählte Dienste und Preise, Tracker-Fortschritt, Benachrichtigungen, Plus-Status) im lokalen Speicher deines Browsers. Diese Daten bleiben auf deinem Gerät, sofern du sie nicht selbst teilst, und werden nicht für Tracking oder Werbung genutzt. Sie sind für die von dir gewählten Funktionen erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst sie jederzeit in den Browsereinstellungen löschen. Es werden keine Tracking-Cookies gesetzt. Die App speichert außerdem ihre eigenen Dateien im Zwischenspeicher deines Geräts, damit sie schneller startet und auch ohne Netz öffnet.</p>' +
+    '<h4>6. Lokale Speicherung im Browser</h4><p>StreamWatch speichert deine Einstellungen und Eingaben (Merkliste, gewählte Dienste und Preise, Tracker-Fortschritt, Benachrichtigungen, Plus-Status) im lokalen Speicher deines Browsers. Diese Daten bleiben auf deinem Gerät, sofern du sie nicht selbst teilst, und werden nicht für Tracking oder Werbung genutzt. Sie sind für die von dir gewählten Funktionen erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst sie jederzeit in den Browsereinstellungen löschen. Es werden keine Tracking-Cookies gesetzt. Die App speichert außerdem ihre eigenen Dateien im Zwischenspeicher deines Geräts, damit sie schneller startet und auch ohne Netz öffnet.</p>' +
     '<h4>7. Listen teilen</h4><p>Beim Teilen werden die Kennungen deiner gemerkten Titel in einem Link oder Code gespeichert. Wer den Link oder Code hat, sieht diese Titel.</p>' +
     '<h4>8. Bezahlung von Plus</h4><p>Sobald die Bezahlung aktiv ist, wickelt ein Zahlungsdienstleister sie ab: [Name und Sitz eintragen, z. B. Stripe Payments Europe, Ltd., Irland]. Er verarbeitet dafür Name, E-Mail-Adresse sowie Zahlungs- und Rechnungsdaten. Wir erhalten die Bestätigung der Zahlung. Rechtsgrundlagen sind Art. 6 Abs. 1 lit. b und c DSGVO. Rechnungs- und Buchungsdaten bewahren wir nach den gesetzlichen Fristen auf.</p>' +
     '<h4>9. Konten und Benachrichtigungen</h4><p>[Dieser Abschnitt wird ergänzt, sobald Konten, E-Mail-Benachrichtigungen oder Synchronisierung eingeführt werden.]</p>' +
     '<h4>10. Deine Rechte</h4><p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO). Eine erteilte Einwilligung kannst du jederzeit widerrufen. Schreib dafür an ' + L("email", "E-Mail-Adresse") + '.</p>' +
     '<h4>11. Beschwerderecht</h4><p>Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der zuständigen Behörde: ' + L("authority", "zuständige Landesdatenschutzbehörde") + '.</p>' + st;
   if (p === "agb") return HINT +
-    '<h4>§ 1 Geltungsbereich</h4><p>Diese Bedingungen gelten für die Nutzung von StreamHub Plus („Plus“) durch Verbraucher. Anbieter ist ' + who() + '.</p>' +
-    '<h4>§ 2 Leistung</h4><p>Die Grundfunktionen von StreamHub (Suche, Anbieteranzeige, Trailer, Details, Merkliste bis ' + FREE_LIMIT + ' Titel) sind kostenlos. Plus erweitert diese um die in der App beschriebenen Funktionen, zum Beispiel Meine Dienste, Spar-Tipp, Benachrichtigungen, Serien-Tracker, gemeinsame Listen, unbegrenzte Merkliste und Direkt-Links. Der genaue Umfang ergibt sich aus der Beschreibung zum Zeitpunkt der Bestellung.</p>' +
+    '<h4>§ 1 Geltungsbereich</h4><p>Diese Bedingungen gelten für die Nutzung von StreamWatch Plus („Plus“) durch Verbraucher. Anbieter ist ' + who() + '.</p>' +
+    '<h4>§ 2 Leistung</h4><p>Die Grundfunktionen von StreamWatch (Suche, Anbieteranzeige, Trailer, Details, Merkliste bis ' + FREE_LIMIT + ' Titel) sind kostenlos. Plus erweitert diese um die in der App beschriebenen Funktionen, zum Beispiel Meine Dienste, Spar-Tipp, Benachrichtigungen, Serien-Tracker, gemeinsame Listen, unbegrenzte Merkliste und Direkt-Links. Der genaue Umfang ergibt sich aus der Beschreibung zum Zeitpunkt der Bestellung.</p>' +
     '<h4>§ 3 Vertragsschluss</h4><p>Der Vertrag kommt zustande, wenn du die Bestellung über den Button „Jetzt zahlungspflichtig bestellen“ abschließt und wir die Bestellung bestätigen oder die Leistung freischalten.</p>' +
     '<h4>§ 4 Preise und Zahlung</h4><p>Plus kostet ' + PRICES.monthly + ' pro Monat oder ' + PRICES.yearly + ' pro Jahr. ' + esc(LEGAL.vat) + ' Die Zahlung erfolgt im Voraus über den angebotenen Zahlungsdienst.</p>' +
     '<h4>§ 5 Laufzeit und Kündigung</h4><p>Das Monatsabo läuft einen Monat und verlängert sich jeweils um einen Monat. Das Jahresabo läuft zwölf Monate und verlängert sich danach auf unbestimmte Zeit. Es ist dann jeweils mit einer Frist von einem Monat zum Ende des Abrechnungszeitraums kündbar. Das Monatsabo kannst du jederzeit zum Ende des laufenden Monats kündigen. Die Kündigung ist über den Button „Verträge hier kündigen“ auf unserer Webseite möglich. Das Recht zur Kündigung aus wichtigem Grund bleibt unberührt.</p>' +
@@ -1161,7 +1161,7 @@ function legalHTML(p){
     '<p><b>Folgen des Widerrufs.</b> Wenn du diesen Vertrag widerrufst, haben wir dir alle Zahlungen, die wir von dir erhalten haben, unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über deinen Widerruf bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das du bei der ursprünglichen Transaktion eingesetzt hast; dir werden wegen dieser Rückzahlung keine Entgelte berechnet.</p>' +
     '<p>Hast du verlangt, dass die Dienstleistung während der Widerrufsfrist beginnen soll, so hast du uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zu dem Zeitpunkt, zu dem du uns von der Ausübung des Widerrufsrechts unterrichtest, bereits erbrachten Dienstleistungen im Vergleich zum Gesamtumfang der im Vertrag vorgesehenen Dienstleistungen entspricht.</p>' +
     '<p><b>Vorzeitiges Erlöschen.</b> Dein Widerrufsrecht erlischt bei einem Vertrag zur Erbringung von Dienstleistungen, wenn wir die Dienstleistung vollständig erbracht haben und mit der Ausführung erst begonnen haben, nachdem du dazu ausdrücklich zugestimmt hast und gleichzeitig deine Kenntnis davon bestätigt hast, dass du dein Widerrufsrecht bei vollständiger Vertragserfüllung durch uns verlierst.</p>' +
-    '<h4>Muster-Widerrufsformular</h4><p>(Wenn du den Vertrag widerrufen willst, fülle dieses Formular aus und sende es zurück.)<br>An ' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + ':<br>Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über die Erbringung der folgenden Dienstleistung: StreamHub Plus.<br>Bestellt am: ______<br>Name des Verbrauchers: ______<br>Anschrift des Verbrauchers: ______<br>Unterschrift (nur bei Mitteilung auf Papier): ______<br>Datum: ______</p>' +
+    '<h4>Muster-Widerrufsformular</h4><p>(Wenn du den Vertrag widerrufen willst, fülle dieses Formular aus und sende es zurück.)<br>An ' + who() + ', E-Mail: ' + L("email", "E-Mail-Adresse") + ':<br>Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über die Erbringung der folgenden Dienstleistung: StreamWatch Plus.<br>Bestellt am: ______<br>Name des Verbrauchers: ______<br>Anschrift des Verbrauchers: ______<br>Unterschrift (nur bei Mitteilung auf Papier): ______<br>Datum: ______</p>' +
     '<h4>Kündigung</h4><p>Du kannst deinen Plus-Vertrag jederzeit über den Button „Verträge hier kündigen“ beenden, den du im unteren Bereich jeder Seite findest.</p>' +
     '<p><button class="btn" type="button" data-act="cancel-view">Verträge hier kündigen</button></p>' + st;
   if (p === "quellen") return '<h4>Datenquellen</h4>' +
@@ -1169,7 +1169,7 @@ function legalHTML(p){
     '<p>Titel, Plakate, Beschreibungen, Besetzung und Trailer-Angaben: The Movie Database (TMDB).</p>' +
     '<p>Verfügbarkeit bei Streamingdiensten: JustWatch, bereitgestellt über TMDB.</p>' +
     '<p>Direkt-Links zu Titelseiten der Streamingdienste: Streaming Availability API von Movie of the Night.</p>' +
-    '<p>Alle genannten Marken und Namen gehören ihren jeweiligen Inhabern. StreamHub steht in keiner Verbindung zu den genannten Diensten.</p>';
+    '<p>Alle genannten Marken und Namen gehören ihren jeweiligen Inhabern. StreamWatch steht in keiner Verbindung zu den genannten Diensten.</p>';
   return "";
 }
 function showLegal(p){
@@ -1227,7 +1227,7 @@ $("dlg").addEventListener("click", function(e){
           if (!AUTH){ showAccount("mail", "", "Bitte melde dich an, bevor du Plus kaufst."); break; }
           u += (u.indexOf("?") < 0 ? "?" : "&") + "client_reference_id=" + encodeURIComponent(AUTH.uid) + "&prefilled_email=" + encodeURIComponent(AUTH.email || "");
           ls.set("sh2-wait", Date.now());
-          $("buyMsg").textContent = "Die Bezahlseite öffnet sich. Danach kommst du zu StreamHub zurück, dein Plus wird innerhalb weniger Sekunden freigeschaltet.";
+          $("buyMsg").textContent = "Die Bezahlseite öffnet sich. Danach kommst du zu StreamWatch zurück, dein Plus wird innerhalb weniger Sekunden freigeschaltet.";
         }
         window.open(u, "_blank", "noopener"); plusPoll();
       } else activatePlus();
@@ -1315,7 +1315,7 @@ function showInstall(){
   if (deferredInstall){ deferredInstall.prompt(); deferredInstall = null; return; }
   S.refresh = null;
   show("install", head("App installieren", false) + '<div class="mbody legal">' +
-    '<p>StreamHub lässt sich wie eine App auf dem Startbildschirm ablegen. Öffne die Seite dafür direkt im Browser, nicht aus einer Vorschau.</p>' +
+    '<p>StreamWatch lässt sich wie eine App auf dem Startbildschirm ablegen. Öffne die Seite dafür direkt im Browser, nicht aus einer Vorschau.</p>' +
     '<h4>iPhone und iPad (Safari)</h4><p>Tippe unten auf das Teilen-Symbol, dann auf „Zum Home-Bildschirm" und auf „Hinzufügen".</p>' +
     '<h4>Android (Chrome)</h4><p>Tippe oben rechts auf die drei Punkte, dann auf „App installieren" oder „Zum Startbildschirm hinzufügen".</p>' +
     '<h4>Computer (Chrome, Edge)</h4><p>Klicke in der Adressleiste auf das Installieren-Symbol.</p></div>');
