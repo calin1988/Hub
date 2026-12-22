@@ -766,7 +766,9 @@ function showAccount(step, mail, msg){
   if (step === "in" && AUTH){
     body = '<p class="good">Angemeldet als <b>' + esc(AUTH.email) + '</b></p><p class="fine" id="acSync">' + esc(S.syncMsg || "") + '</p>' + m +
       '<div class="acts"><button class="mini" type="button" data-act="ac-sync">Jetzt abgleichen</button><button class="mini" type="button" data-act="ac-logout">Abmelden</button></div>' +
-      '<h4 class="dh">Geteilte Listen</h4><p class="fine">Teile eine Liste per E-Mail-Adresse mit anderen und pflegt sie gemeinsam.</p><div class="acts"><button class="mini" type="button" data-act="tl-home">Geteilte Listen öffnen' + (S.tlInv ? ' (' + S.tlInv + ' Einladung' + (S.tlInv > 1 ? 'en' : '') + ')' : '') + '</button></div>' +
+      '<h4 class="dh">Geteilte Listen</h4>' + (S.tlPlus
+        ? '<p class="fine">Teile eine Liste per E-Mail-Adresse mit anderen und pflegt sie gemeinsam.</p><div class="acts"><button class="mini" type="button" data-act="tl-home">Geteilte Listen öffnen' + (S.tlInv ? ' (' + S.tlInv + ' Einladung' + (S.tlInv > 1 ? 'en' : '') + ')' : '') + '</button></div>'
+        : '<p class="fine">Für die Nutzung der gemeinsamen Liste ist Plus notwendig.</p>') +
       '<h4 class="dh">Deine Daten</h4><p class="fine">Im Konto liegen deine Merkliste, Meine Dienste, der Abhak-Stand beim Serien-Tracker und deine Benachrichtigungen. Änderungen werden automatisch abgeglichen.</p>' +
       '<div class="acts"><button class="mini" type="button" data-act="ac-export">Meine Daten anzeigen</button></div><div id="acExp"></div>' +
       '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig, auch die von dir angelegten geteilten Listen. Die Listen auf diesem Gerät bleiben erhalten.</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
@@ -803,7 +805,7 @@ function accDo(act, el){
   } else if (act === "ac-back"){ showAccount("mail");
   } else if (act === "ac-sync"){ S.syncMsg = "Abgleich läuft …"; showSyncMsg(); syncPull(false).then(function(){ return syncPush(); }).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + accErr(e); showSyncMsg(); });
   } else if (act === "ac-logout"){
-    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; TL.data = null; updateButtons(); showAccount("mail"); });
+    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; S.tlPlus = false; TL.data = null; updateButtons(); showAccount("mail"); });
   } else if (act === "ac-export"){
     $("acExp").innerHTML = '<textarea class="inp" rows="8" readonly id="acTxt"></textarea>';
     $("acTxt").value = JSON.stringify({ email:AUTH.email, merkliste:S.saved, dienste:S.services, abgehakt:S.watched, benachrichtigungen:S.notes }, null, 2);
@@ -829,18 +831,22 @@ function tlRpc(fn, body){ return sbReq("/rest/v1/rpc/" + fn, { method:"POST", au
 function tlErr(e){
   var m = String(e && e.message || e);
   if (/Could not find the function|schema cache/i.test(m)) return "Das Teilen ist noch nicht eingerichtet. Das Datenbank-Skript fehlt noch.";
-  if (/Höchstens|ungültig|Keine Berechtigung|Einladung nicht|Besitzer|Name/.test(m)) return m;
+  if (/Höchstens|ungültig|Keine Berechtigung|Einladung nicht|Besitzer|Name|Plus/.test(m)) return m;
   return accErr(e);
 }
 function tlCheck(){
   if (!sbOn() || !AUTH) return Promise.resolve();
-  return tlRpc("share_my").then(function(d){ TL.data = d; S.tlInv = (d.invites || []).length; updateButtons(); }).catch(function(){});
+  return tlRpc("share_my").then(function(d){
+    var was = S.tlPlus; TL.data = d; S.tlPlus = d.plus === true; S.tlInv = S.tlPlus ? (d.invites || []).length : 0; updateButtons();
+    if (was !== S.tlPlus && S.modal === "account" && AUTH) showAccount();
+  }).catch(function(){});
 }
-function tlLoad(){ return tlRpc("share_my").then(function(d){ TL.data = d; S.tlInv = (d.invites || []).length; updateButtons(); return d; }); }
+function tlLoad(){ return tlRpc("share_my").then(function(d){ TL.data = d; S.tlPlus = d.plus === true; S.tlInv = S.tlPlus ? (d.invites || []).length : 0; updateButtons(); return d; }); }
 function showTeilen(msg){
   if (!AUTH){ showAccount("mail"); return; }
   if (S.modal !== "teilen") show("teilen", head("Geteilte Listen") + LOADING);
   tlLoad().then(function(d){
+    if (d.plus !== true){ show("teilen", head("Geteilte Listen") + '<div class="mbody"><p class="none">Für die Nutzung der gemeinsamen Liste ist Plus notwendig.</p></div>'); return; }
     var inv = (d.invites || []).map(function(i){
       return '<div class="item"><b>' + esc(i.name) + '</b><span class="meta">Einladung von ' + esc(i.from) + '</span><div class="acts">' +
         '<button class="mini" type="button" data-act="tl-accept" data-id="' + esc(i.id) + '">Annehmen</button>' +
@@ -889,6 +895,7 @@ function showTeilenListe(id, msg){
     ? '<div id="tlLeave"><button class="mini" type="button" data-act="tl-leave-ask" data-id="' + esc(l.id) + '">Liste löschen …</button></div>'
     : '<div id="tlLeave"><button class="mini" type="button" data-act="tl-leave-ask" data-id="' + esc(l.id) + '">Liste verlassen …</button></div>';
   show("teilen-list", head(l.name) + '<div class="mbody">' + (msg ? '<p class="fine err">' + esc(msg) + '</p>' : '') +
+    (l.active === false ? '<p class="fine err">Diese Liste ist gesperrt. Ändern geht nur, wenn dein Konto und das des Besitzers Plus haben.</p>' : '') +
     '<h4 class="dh">Titel (' + keys.length + ')</h4>' + (rows || '<p class="none">Noch leer. Füge unten Titel aus deiner Merkliste hinzu.</p>') +
     '<h4 class="dh">Aus meiner Merkliste hinzufügen</h4>' + (mine || '<p class="none">Alle deine gemerkten Titel sind schon drin oder deine Merkliste ist leer.</p>') +
     people + '<h4 class="dh">' + (l.owner ? 'Liste löschen' : 'Liste verlassen') + '</h4>' + leave + '</div>');
