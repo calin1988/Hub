@@ -33,6 +33,7 @@ h1{margin:0;font-weight:800;font-size:clamp(2.2rem,8vw,3.4rem);letter-spacing:-.
 a.home{color:inherit;text-decoration:none;cursor:pointer}
 a.home{position:relative;display:inline-block}
 .xm{display:none}
+body.native #installBtn{display:none}
 body.xmas .xm{display:block}
 .hat{position:absolute;right:-.14em;top:-.46em;width:.74em;height:auto;transform:rotate(9deg);transform-origin:50% 90%;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .snow{position:absolute;left:0;right:0;top:-6px;height:130px;overflow:hidden;pointer-events:none}
@@ -119,6 +120,16 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 .tagline{margin:10px 0 0;color:var(--muted);font-style:italic}
 .dtext{margin:14px 0 0;line-height:1.6}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.sttiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:12px 0}
+.sttile{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.sttile b{display:block;font-size:1.4rem;line-height:1.1}
+.sttile span{font-size:.72rem;color:var(--muted)}
+.stbars{display:flex;align-items:flex-end;gap:2px;height:120px;margin:10px 0 4px;border-bottom:1.5px solid var(--line)}
+.stbars i{flex:1;min-width:2px;background:linear-gradient(#6d7bff,#5aa0ff);border-radius:3px 3px 0 0;position:relative}
+.stlist{max-height:240px;overflow:auto;margin-top:8px;border:1.5px solid var(--line);border-radius:12px}
+.stlist div{display:flex;justify-content:space-between;padding:6px 12px;font-size:.85rem;border-bottom:1px solid var(--line)}
+.stlist div:last-child{border-bottom:0}
+.mini.on{background:var(--accent,#6d7bff);color:#fff;border-color:transparent}
 .dsave,.mini{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 14px;cursor:pointer;font-size:.8rem;font-weight:700}
 .dsave[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .dh{margin:22px 0 6px;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -247,6 +258,8 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 <script>
 (function(){ try { var d = new Date(), m = d.getMonth(), t = d.getDate();
   if (m === 11 || (m === 0 && t <= 6) || /[?&]xmas/.test(location.search)) document.body.classList.add("xmas"); } catch(e){} })();
+var NATIVE = false;
+try { NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (NATIVE) document.body.classList.add("native"); } catch(e){}
 
 /* ===== Einstellungen ===== */
 var API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/", SA_URL = "https://api.movieofthenight.com/v4";
@@ -712,6 +725,7 @@ function applyPlus(v){
 }
 function plusCheck(){
   if (!sbOn() || !AUTH) return Promise.resolve();
+  sbReq("/rest/v1/rpc/is_admin", { method:"POST", authed:true, body:{} }).then(function(a){ S.isAdmin = a === true; }).catch(function(){ S.isAdmin = false; });
   return sbReq("/rest/v1/rpc/my_plus", { method:"POST", authed:true, body:{} }).then(function(j){ applyPlus(j && j.plus); }).catch(function(){}).then(function(){ return S.plus ? tlCheck() : null; });
 }
 var plusPolling = false;
@@ -823,6 +837,7 @@ function showAccount(step, mail, msg){
       '<h4 class="dh">Geteilte Listen</h4>' + (S.tlPlus
         ? '<p class="fine">Teile eine Liste per E-Mail-Adresse mit anderen und pflegt sie gemeinsam.</p><div class="acts"><button class="mini" type="button" data-act="tl-home">Geteilte Listen öffnen' + (S.tlInv ? ' (' + S.tlInv + ' Einladung' + (S.tlInv > 1 ? 'en' : '') + ')' : '') + '</button></div>'
         : '<p class="fine">Für die Nutzung der gemeinsamen Liste ist Plus notwendig.</p>') +
+      (S.isAdmin ? '<h4 class="dh">Statistik</h4><p class="fine">Nur für dich sichtbar: Anmeldungen pro Tag.</p><div class="acts"><button class="mini" type="button" data-act="ac-stats">Anmelde-Statistik öffnen</button></div>' : '') +
       '<h4 class="dh">Konto löschen</h4><p class="fine">Löscht dein Konto und alle Daten im Konto endgültig, auch die von dir angelegten geteilten Listen. Die Listen auf diesem Gerät bleiben erhalten.' + (S.plus && payOn() ? ' Ein laufendes Plus-Abo wird dadurch nicht gekündigt. Kündige es vorher unter „Verträge hier kündigen“.' : '') + '</p><div id="acDel"><button class="mini" type="button" data-act="ac-del-ask">Konto löschen …</button></div>';
   } else if (step === "code"){
     body = '<p>Wir haben einen Code an <b>' + esc(mail) + '</b> geschickt. Schau auch im Spam-Ordner nach.</p>' + m +
@@ -836,6 +851,35 @@ function showAccount(step, mail, msg){
       '<p class="fine">Mit dem Anmelden stimmst du der <a href="#" data-act="legal" data-p="datenschutz">Datenschutzerklärung</a> zu.</p>';
   }
   show("account", head(AUTH ? "Dein Konto" : "Anmelden") + '<div class="mbody">' + body + '</div>');
+}
+function showStats(days){
+  days = days || 30;
+  show("stats", head("Statistik") + LOADING);
+  sbReq("/rest/v1/rpc/admin_stats", { method:"POST", authed:true, body:{ p_days:days } }).then(function(j){
+    var map = {}; (j.per_day || []).forEach(function(r){ map[r.d] = Number(r.n); });
+    var rows = [], max = 1, i, d, key;
+    for (i = days - 1; i >= 0; i--){
+      d = new Date(Date.now() - i * 86400000);
+      key = new Intl.DateTimeFormat("sv-SE", { timeZone:"Europe/Berlin" }).format(d);
+      rows.push({ k:key, n:map[key] || 0 }); if ((map[key] || 0) > max) max = map[key];
+    }
+    var fmt = function(k){ var p = k.split("-"); return p[2] + "." + p[1] + "." + p[0]; };
+    var tile = function(v, l){ return '<div class="sttile"><b>' + v + '</b><span>' + l + '</span></div>'; };
+    var bars = rows.map(function(r){ return '<i style="height:' + Math.max(r.n ? 4 : 1, Math.round(r.n / max * 100)) + '%" title="' + fmt(r.k) + ': ' + r.n + '"></i>'; }).join("");
+    var list = rows.slice().reverse().map(function(r){ return '<div><span>' + fmt(r.k) + '</span><b>' + r.n + '</b></div>'; }).join("");
+    var months = (j.per_month || []).slice().reverse().map(function(r){ var p = r.m.split("-"); return '<div><span>' + p[1] + '/' + p[0] + '</span><b>' + r.n + '</b></div>'; }).join("");
+    var rg = [7, 30, 90].map(function(n){ return '<button class="mini' + (n === days ? ' on' : '') + '" type="button" data-act="st-range" data-d="' + n + '">' + n + ' Tage</button>'; }).join("");
+    show("stats", head("Statistik") + '<div class="mbody">' +
+      '<div class="sttiles">' + tile(j.total, "Registriert gesamt") + tile(j.today, "Heute") + tile(j.last7, "Letzte 7 Tage") + tile(j.last30, "Letzte 30 Tage") + tile(j.plus, "Plus aktiv") + '</div>' +
+      '<div class="acts" style="margin-top:4px">' + rg + '</div>' +
+      '<div class="stbars" aria-hidden="true">' + bars + '</div>' +
+      '<p class="fine">Anmeldungen pro Tag, die letzten ' + days + ' Tage (Zeitzone Berlin). Höchster Tag: ' + max + '.</p>' +
+      '<h4 class="dh">Pro Tag</h4><div class="stlist">' + list + '</div>' +
+      '<h4 class="dh">Pro Monat</h4><div class="stlist">' + (months || '<div><span>Noch keine Daten</span></div>') + '</div>' +
+      '<div class="acts"><button class="mini" type="button" data-act="ac-open">Zurück zum Konto</button></div></div>');
+  }).catch(function(e){
+    show("stats", head("Statistik") + '<div class="mbody"><p class="fine err">Die Statistik konnte nicht geladen werden. ' + esc(e && e.message || "") + ' Wurde das SQL-Skript statistik-supabase.sql in Supabase ausgeführt und deine Adresse darin eingetragen?</p><div class="acts"><button class="mini" type="button" data-act="ac-open">Zurück zum Konto</button></div></div>');
+  });
 }
 function accDo(act, el){
   var $v = function(id){ return ($(id) || {}).value || ""; };
@@ -857,7 +901,7 @@ function accDo(act, el){
   } else if (act === "ac-back"){ showAccount("mail");
   } else if (act === "ac-sync"){ S.syncMsg = "Abgleich läuft …"; showSyncMsg(); syncPull(false).then(function(){ return syncPush(); }).catch(function(e){ S.syncMsg = "Abgleich fehlgeschlagen: " + accErr(e); showSyncMsg(); });
   } else if (act === "ac-logout"){
-    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; S.tlPlus = false; TL.data = null; if (payOn()){ S.plus = false; ls.set("sh2-plus", false); render(); } updateButtons(); showAccount("mail"); });
+    sbReq("/auth/v1/logout", { method:"POST", authed:true }).catch(function(){}).then(function(){ AUTH = null; ls.set("sh2-auth", null); S.tlInv = 0; S.tlPlus = false; S.isAdmin = false; TL.data = null; if (payOn()){ S.plus = false; ls.set("sh2-plus", false); render(); } updateButtons(); showAccount("mail"); });
   } else if (act === "ac-export"){
     $("acExp").innerHTML = '<textarea class="inp" rows="8" readonly id="acTxt"></textarea>';
     $("acTxt").value = JSON.stringify({ email:AUTH.email, merkliste:S.saved, dienste:S.services, abgehakt:S.watched, benachrichtigungen:S.notes }, null, 2);
@@ -1242,6 +1286,8 @@ $("dlg").addEventListener("click", function(e){
   switch (act){
     case "plus": showPlus(); break;
     case "ac-open": showAccount(); break;
+    case "ac-stats": if (S.isAdmin) showStats(30); break;
+    case "st-range": if (S.isAdmin) showStats(parseInt(el.dataset.d, 10) || 30); break;
     case "buy":
       if (!BUY_OPEN) break;
       var plan = (document.querySelector('input[name="plan"]:checked') || {}).value || "yearly";
@@ -1369,7 +1415,7 @@ window.addEventListener("hashchange", function(){ if (location.hash.indexOf("#li
 
 updateButtons();
 load(false);
-if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("./sw.js").catch(function(){});
+if (!NATIVE && "serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("./sw.js").catch(function(){});
 if (location.hash.indexOf("#liste=") === 0) showCompare(location.hash.slice(7));
 checkChanges();
 </script>
