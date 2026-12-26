@@ -355,7 +355,7 @@ var SEARCH = [
 ];
 var SITES = [
   ["disney","disneyplus.com"], ["paramount","paramountplus.com"], ["rtl","plus.rtl.de"],
-  ["wow","wowtv.de"], ["sky","sky.de"], ["joyn","joyn.de"], ["max","max.com"],
+  ["wow","wowtv.de"], ["sky","sky.de"], ["joyn","joyn.de"], ["hbo max","hbomax.com"], ["max","hbomax.com"],
   ["magenta","magentatv.de"], ["mubi","mubi.com"], ["arte","arte.tv"]
 ];
 function nrm(s){ return String(s).toLowerCase().replace(/\+/g, " plus").replace(/[^a-z0-9]/g, ""); }
@@ -570,7 +570,7 @@ function showServices(){
     var list = Object.keys(map).map(function(k){ return map[k]; }).sort(function(a, b){
       var pa = (a.display_priorities || {})[R], pb = (b.display_priorities || {})[R];
       return (pa == null ? 999 : pa) - (pb == null ? 999 : pb);
-    }).slice(0, 60);
+    });
     var chips = list.map(function(p){
       return '<button class="chip" type="button" data-act="svc" data-id="' + p.provider_id + '" data-name="' + esc(p.provider_name) + '" data-logo="' + esc(p.logo_path || "") + '" aria-pressed="' + !!S.services[p.provider_id] + '">' +
         (p.logo_path ? '<img src="' + IMG + 'w45' + p.logo_path + '" alt="">' : '') + esc(p.provider_name) + '</button>';
@@ -581,7 +581,8 @@ function showServices(){
     }).join("");
     show("services", head("Meine Dienste") + '<div class="mbody"><p class="none" style="margin-top:0">Wähle deine Abos in ' + esc(R) + '. Mit den Monatspreisen rechnet der Spar-Tipp aus, was du sparen kannst.</p>' +
       '<label class="chk"><input type="checkbox" data-act="svc-only"' + (S.onlyMine ? " checked" : "") + '> Nur Titel meiner Dienste anzeigen</label>' +
-      '<div class="chips">' + chips + '</div>' +
+      '<input class="inp" id="svcFilter" type="search" placeholder="Dienst suchen, z. B. HBO Max" aria-label="Dienst suchen" autocomplete="off">' +
+      '<div class="chips" id="svcChips">' + chips + '</div>' +
       (sel ? '<h4 class="dh">Meine Abos und Preise</h4><div class="prices">' + sel + '</div>' : '') + '</div>');
   }).catch(function(e){ if (S.modal === "services") show("services", head("Meine Dienste") + '<div class="mbody"><p class="none">Fehler: ' + esc(e.message) + '</p></div>'); });
 }
@@ -1185,6 +1186,11 @@ function doRefresh(){ location.reload(); }
   document.addEventListener("touchcancel", function(){ startY = null; pull = 0; reset(); }, { passive:true });
 })();
 
+document.addEventListener("input", function(e){
+  if (!e.target || e.target.id !== "svcFilter") return;
+  var q = nrm(e.target.value), box = $("svcChips"); if (!box) return;
+  Array.prototype.forEach.call(box.children, function(c){ c.hidden = !!q && nrm(c.getAttribute("data-name") || c.textContent).indexOf(q) === -1; });
+});
 /* ===== Rechtliches ===== */
 function L(key, ph){ return esc(LEGAL[key] || "[" + ph + " eintragen]"); }
 var LEGAL_TITLES = { impressum:"Impressum", datenschutz:"Datenschutzerklärung", agb:"Allgemeine Geschäftsbedingungen", widerruf:"Widerruf und Kündigung", quellen:"Quellen und Lizenzen" };
