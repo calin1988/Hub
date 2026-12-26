@@ -304,7 +304,7 @@ function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c
 function region(){ return $("region").value; }
 
 var S = {
-  q:"", page:1, total:0, type:"", plats:{}, savedOnly:false, items:[], seq:0, pool:{}, deep:{},
+  q:"", page:1, total:0, type:"", plats:{}, savedOnly:false, items:[], seq:0, pool:{}, deep:{}, deepSubs:{},
   saved: ls.get("streamhub-saved", {}), plus: ls.get("sh2-plus", false),
   services: ls.get("sh2-services", {}), onlyMine: ls.get("sh2-onlymine", false),
   watched: ls.get("sh2-watched", {}), snap: ls.get("sh2-snap", {}), notes: ls.get("sh2-notes", []),
@@ -333,7 +333,14 @@ function enrich(raw, type){
     var r = (wp.results || {})[region()] || {};
     base.link = r.link || "";
     base.prov = { flatrate:pick(r.flatrate), free:pick(r.free), ads:pick(r.ads), rent:pick(r.rent), buy:pick(r.buy) };
-    S.pool[type + raw.id] = base; return base;
+    S.pool[type + raw.id] = base;
+    /* Ganz neue Titel: TMDB hat oft noch keine Anbieter. Dann den zweiten Datendienst fragen. */
+    var d = Date.parse(raw.release_date || raw.first_air_date || ""), fresh = d && d > Date.now() - 120 * 864e5 && d < Date.now() + 14 * 864e5;
+    if (fresh && !avail(base).length) return getDeep(base).then(function(){
+      (S.deepSubs[type + raw.id + region().toLowerCase()] || []).forEach(function(x){ base.prov.flatrate.push({ id:"sa-" + x.key, name:x.name, logo:"" }); });
+      return base;
+    }).catch(function(){ return base; });
+    return base;
   }).catch(function(){ base.prov = {}; S.pool[type + raw.id] = base; return base; });
 }
 function avail(i){ var out = []; ["flatrate","free","ads"].forEach(function(g){ out = out.concat((i.prov || {})[g] || []); }); return out; }
@@ -404,11 +411,13 @@ function getDeep(item){
     throw e;
   }).then(function(show){
     var opts = (show.streamingOptions || {})[c] || [], map = {};
+    var subs = [];
     opts.forEach(function(o){
       var nm = nrm((o.service && (o.service.name || o.service.id)) || "");
       if (nm && !map[nm] && (o.link || o.videoLink)) map[nm] = o.link || o.videoLink;
+      if (nm && o.type === "subscription" && !subs.some(function(x){ return x.key === nm; })) subs.push({ key:nm, name:(o.service && o.service.name) || nm });
     });
-    S.deep[key] = map; return map;
+    S.deep[key] = map; S.deepSubs[key] = subs; return map;
   });
 }
 
