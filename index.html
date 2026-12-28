@@ -180,7 +180,11 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 .nitem{padding:10px 0;border-bottom:1px solid var(--line)}
 .nitem small{color:var(--muted);display:block}
 .nitem.new{border-left:3px solid var(--accent2);padding-left:10px}
-.legalbar{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
+.legalbar{margin-top:44px;padding-top:14px;text-align:center}
+.lg summary{display:inline-block;list-style:none;cursor:pointer;color:var(--muted);font-size:.72rem;opacity:.7;padding:4px 8px}
+.lg summary::-webkit-details-marker{display:none}
+.lg summary:hover,.lg[open] summary{opacity:1}
+.lgl{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:6px}
 .legalbar button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:.8rem;padding:4px 0}
 .legalbar button:hover{color:var(--fg);text-decoration:underline}
 .legal h4{margin:20px 0 6px;font-size:.95rem}
@@ -236,7 +240,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
   <p class="status" id="status" aria-live="polite"></p>
   <ul id="results"></ul>
   <button class="more" id="more" type="button" hidden>Mehr laden</button>
-  <footer class="legalbar" id="legalbar">
+  <footer class="legalbar" id="legalbar"><details class="lg"><summary>Rechtliches</summary><div class="lgl">
     <button type="button" data-install="1" id="installBtn">App installieren</button>
     <button type="button" data-legal="impressum">Impressum</button>
     <button type="button" data-legal="datenschutz">Datenschutz</button>
@@ -244,7 +248,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
     <button type="button" data-legal="widerruf">Widerruf</button>
     <button type="button" data-cancel="1">Verträge hier kündigen</button>
     <button type="button" data-legal="quellen">Quellen</button>
-  </footer>
+  </div></details></footer>
 </div>
 
 <div class="dlg" id="dlg" hidden>
@@ -288,7 +292,7 @@ var BUY_OPEN = false;
 var PAY = { monthly:"https://buy.stripe.com/test_dRmaEQ1lJbGY6P11yvbAs01", yearly:"https://buy.stripe.com/test_eVq00c7K7fXea1dfplbAs00", portal:"https://billing.stripe.com/p/login/test_eVq00c7K7fXea1dfplbAs00" };   // portal = Link zum Kundenportal (z. B. Stripe) zum Kündigen
 // Angaben für Impressum und Rechtstexte. Bitte ausfüllen, leere Felder erscheinen als [ ... eintragen].
 var LEGAL = {
-  name:"", street:"", city:"", email:"", phone:"", ustid:"", hosting:"", authority:"",
+  name:"Can Arslan", street:"Gartenstr. 4a", city:"63505 Langenselbold", email:"service@streamwatch.eu", phone:"0170 3201197", ustid:"", hosting:"", authority:"",
   vat:"Alle Preise verstehen sich inklusive der gesetzlichen Umsatzsteuer.",
   stand:"Dezember 2026"
 };
