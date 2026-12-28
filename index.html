@@ -257,7 +257,7 @@ a.prov:hover{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
 
 <script>
 (function(){ try { var d = new Date(), m = d.getMonth(), t = d.getDate();
-  if (m === 11 || (m === 0 && t <= 6) || /[?&]xmas/.test(location.search)) document.body.classList.add("xmas"); } catch(e){} })();
+  if (/[?&]xmas/.test(location.search)) document.body.classList.add("xmas"); } catch(e){} })();
 var NATIVE = false;
 try { NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (NATIVE) document.body.classList.add("native"); } catch(e){}
 
@@ -550,10 +550,8 @@ function showPlus(reason){
       ((PAY.monthly || PAY.yearly) ? '' : '<p class="fine">Die Bezahlung ist noch nicht angeschlossen. Plus wird hier nur zum Ausprobieren freigeschaltet.</p>') + '</div>';
     if (!BUY_OPEN){
       up = '<div class="upsell"><h3>Plus kommt bald</h3><p class="reason">Die Bestellung ist noch nicht freigeschaltet. Die Vorteile siehst du schon unten.</p>' +
-        '<div class="plans"><label class="plan"><b>' + PRICES.yearly + '</b><span>Jährlich, etwa 30 % günstiger</span></label>' +
-        '<label class="plan"><b>' + PRICES.monthly + '</b><span>Monatlich kündbar</span></label></div>' +
         '<button class="btn" type="button" disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed">Bald möglich</button>' +
-        '<p class="fine">Preise vorläufig. Plus kannst du ab dem Start hier bestellen.</p></div>';
+        '<p class="fine">Plus kannst du ab dem Start hier bestellen.</p></div>';
     }
   } else {
     up = '<p class="good">Du hast Plus.</p>';
